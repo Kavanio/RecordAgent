@@ -161,6 +161,11 @@
   user-select: text;
 }
 
+.liveStreamCode {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
 .errorText {
   color: #dc2626;
   background: #fef2f2;

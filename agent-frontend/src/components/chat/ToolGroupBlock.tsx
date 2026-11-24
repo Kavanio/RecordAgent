@@ -24,7 +24,13 @@ export const ToolGroupBlock: React.FC<ToolGroupBlockProps> = ({
   defaultOpen = false,
   resolveToolLabel,
 }) => {
-  const [open, setOpen] = useState(defaultOpen);
+  const [userOpen, setUserOpen] = useState<boolean | null>(null);
+  const hasStreamingScript = isGenerating && tools.some(
+    (t) =>
+      t.status === 'running' &&
+      (t.toolName === 'script_run' || t.toolName === 'script_run_trusted'),
+  );
+  const open = userOpen !== null ? userOpen : defaultOpen || hasStreamingScript;
   const summary = useMemo(
     () => formatToolGroupSummary(tools, isGenerating, { analyzingAfterTools: isAnalyzing }),
     [tools, isGenerating, isAnalyzing],
@@ -38,7 +44,7 @@ export const ToolGroupBlock: React.FC<ToolGroupBlockProps> = ({
         type="button"
         className={styles.trigger}
         aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => setUserOpen(!open)}
       >
         <span className={styles.iconWrap}>
           {summary.running ? (

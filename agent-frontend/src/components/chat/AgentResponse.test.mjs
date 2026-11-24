@@ -215,3 +215,43 @@ test('多轮工具与思考夹杂时，两段阶段结论间合并为单条活�
   // 中间穿插的思考均已吸收到阶段活动条，不再出现孤立的“已思考”或“思考中…”按钮
   assert.equal(buttons.some((btn) => btn.textContent?.includes('已思考') || btn.textContent?.includes('思考中')), false);
 });
+
+test('Agent 对话中运行部署脚本时自动展开工具组与实时输出日志', async () => {
+  const scriptStreamingMsg = {
+    id: 'msg-script-live',
+    role: 'assistant',
+    content: '正在为你运行更新项目的 bat 脚本。',
+    createdAt: Date.now(),
+    startTime: Date.now(),
+    blocks: [
+      { id: 'b0', kind: 'text', content: '正在为你运行更新项目的 bat 脚本。' },
+      {
+        id: 'b1',
+        kind: 'tool_group',
+        tools: [
+          {
+            toolCallId: 'call-script-1',
+            toolName: 'script_run_trusted',
+            command: '{"request":{"scriptId":"sc-1","scriptName":"更新项目的脚本"}}',
+            output: '[1/2] git pull success\n[2/2] restarting service...\n',
+            status: 'running',
+          },
+        ],
+      },
+    ],
+  };
+
+  view = await mount(React.createElement(AssistantMessageItem, {
+    msg: scriptStreamingMsg,
+    tokenUsageActive: false,
+    onOpenTokenUsage() {},
+  }));
+
+  const groupBtn = [...document.querySelectorAll('button')]
+    .find((btn) => btn.textContent?.includes('正在运行部署脚本'));
+  assert.ok(groupBtn);
+  assert.equal(groupBtn.getAttribute('aria-expanded'), 'true');
+  assert.match(document.body.textContent || '', /更新项目的脚本/);
+  assert.match(document.body.textContent || '', /\[1\/2\] git pull success/);
+  assert.match(document.body.textContent || '', /\[2\/2\] restarting service/);
+});

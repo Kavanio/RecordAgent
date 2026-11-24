@@ -37,6 +37,11 @@ export const TOOL_NAME_MAP: Record<string, string> = {
   plan_exit: '提交任务计划书',
   task_cancel: '取消后台任务',
   session_search: '搜索历史会话',
+
+  // 部署脚本
+  script_list: '查询部署脚本',
+  script_run: '运行部署脚本',
+  script_run_trusted: '运行受信任部署脚本',
 };
 
 /** 解析工具的风险操作徽章 */
@@ -47,6 +52,7 @@ export function getRiskBadge(toolName: string, riskDescription?: string): string
     if (riskDescription.includes('网络') || riskDescription.includes('请求')) return '网络请求';
     if (riskDescription.includes('文件')) return '文件修改';
   }
+  if (toolName.startsWith('script_')) return '系统脚本';
   if (toolName.includes('create') || toolName.includes('record')) return '写入操作';
   if (toolName.includes('delete')) return '删除操作';
   if (toolName.includes('update') || toolName.includes('edit') || toolName.includes('write')) return '修改操作';

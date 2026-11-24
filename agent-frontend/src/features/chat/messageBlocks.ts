@@ -192,6 +192,29 @@ export function splitReasoningSentences(text: string, includePartial: boolean): 
   return parts;
 }
 
+function extractScriptTarget(rawCommand?: string): {
+  label?: string;
+  parsedArgs?: Record<string, unknown>;
+} {
+  if (!rawCommand) return {};
+  const trimmed = rawCommand.trim();
+  if (!trimmed.startsWith('{')) return { label: trimmed };
+  try {
+    const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+    const req = (parsed.request && typeof parsed.request === 'object'
+      ? (parsed.request as Record<string, unknown>)
+      : parsed);
+    const scriptName = typeof req.scriptName === 'string' && req.scriptName.trim()
+      ? req.scriptName.trim()
+      : typeof req.scriptId === 'string' && req.scriptId.trim()
+      ? req.scriptId.trim()
+      : undefined;
+    return { label: scriptName, parsedArgs: parsed };
+  } catch {
+    return {};
+  }
+}
+
 /** 将单个运行期 ToolExecution 转为通用 TraceNode，供 ToolCall 卡片复用。 */
 export function toolExecutionToTraceNode(
   tool: ToolExecution,
@@ -200,9 +223,28 @@ export function toolExecutionToTraceNode(
   const running = tool.status === 'running';
   const failed = tool.status === 'failed';
   const status = running ? 'running' : failed ? 'failed' : 'completed';
+  const isScriptRun =
+    tool.toolName === 'script_run' || tool.toolName === 'script_run_trusted';
+  if (isScriptRun) {
+    const { label, parsedArgs } = extractScriptTarget(tool.command);
+    return {
+      id: tool.toolCallId,
+      type: 'terminal',
+      toolName: tool.toolName,
+      primary: '运行部署脚本',
+      secondary: label || '部署脚本',
+      command: label || '部署脚本',
+      args: parsedArgs,
+      output: tool.output,
+      exitCode: failed ? 1 : 0,
+      status,
+    };
+  }
+
   const isCommand =
     tool.toolName === 'execute_command' ||
     tool.toolName === 'execute' ||
+    tool.toolName === 'custom_bash' ||
     tool.toolName === 'terminal';
 
   if (isCommand) {

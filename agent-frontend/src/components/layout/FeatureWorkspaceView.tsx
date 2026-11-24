@@ -4,6 +4,7 @@ import { FinancePage } from '../finance/FinancePage';
 import { MaterialsPage } from '../materials/MaterialsPage';
 import { RecordPage } from '../record/RecordPage';
 import { LifeStatusPage } from '../review/status/LifeStatusPage';
+import { ServerScriptPage } from '../script/ServerScriptPage';
 import { StudyPage } from '../study/StudyPage';
 import { TaskPage } from '../task/TaskPage';
 import type { SidebarFeatureId } from './sidebarFeatures';
@@ -28,6 +29,8 @@ export function FeatureWorkspaceView({
   switch (activeFeature) {
     case 'task':
       return <TaskPage onOpenSettings={() => onOpenSettings('task')} />;
+    case 'script':
+      return <ServerScriptPage onOpenSettings={() => onOpenSettings('backend')} />;
     case 'status':
       return <LifeStatusPage onOpenSettings={(tab = 'review') => onOpenSettings(tab)} />;
     case 'calendar':

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, Loader2, XCircle } from 'lucide-react';
 import type { TraceNode } from '../../types/chat';
 import styles from './ToolCall.module.css';
@@ -68,8 +68,20 @@ export const ToolCall: React.FC<ToolCallProps> = ({
   className = '',
   defaultOpen = false,
 }) => {
-  const [open, setOpen] = useState(defaultOpen);
-  const expandable = status !== 'running';
+  const [userOpen, setUserOpen] = useState<boolean | null>(null);
+  const liveOutputRef = useRef<HTMLPreElement | null>(null);
+  const isLiveScriptTool = tool === 'script_run' || tool === 'script_run_trusted';
+  const hasLiveOutput = status === 'running' && Boolean(output && output.length > 0);
+  const expandable = status !== 'running' || hasLiveOutput || isLiveScriptTool;
+  const open = userOpen !== null
+    ? userOpen
+    : defaultOpen || (status === 'running' && (hasLiveOutput || isLiveScriptTool));
+
+  useEffect(() => {
+    if (status === 'running' && open && liveOutputRef.current) {
+      liveOutputRef.current.scrollTop = liveOutputRef.current.scrollHeight;
+    }
+  }, [output, open, status]);
 
   const summary = useMemo(() => {
     if (status === 'running') return runningLabel || file || '执行中…';
@@ -99,7 +111,7 @@ export const ToolCall: React.FC<ToolCallProps> = ({
       <button
         type="button"
         className={styles.header}
-        onClick={() => expandable && setOpen((v) => !v)}
+        onClick={() => expandable && setUserOpen(!open)}
         aria-expanded={expandable ? open : undefined}
         disabled={!expandable}
       >
@@ -155,11 +167,15 @@ export const ToolCall: React.FC<ToolCallProps> = ({
                 </section>
               )}
 
-              {hasResult && (
+              {(hasResult || (status === 'running' && isLiveScriptTool)) && (
                 <section className={styles.section}>
-                  <h4 className={styles.sectionLabel}>Result</h4>
-                  {output != null ? (
-                    <pre className={styles.code}>{output}</pre>
+                  <h4 className={styles.sectionLabel}>
+                    {status === 'running' ? 'Live Output' : 'Result'}
+                  </h4>
+                  {output != null || (status === 'running' && isLiveScriptTool) ? (
+                    <pre ref={liveOutputRef} className={`${styles.code} ${styles.liveStreamCode}`}>
+                      {output || '正在启动脚本并等待输出…'}
+                    </pre>
                   ) : items.length > 0 ? (
                     <ul className={styles.resultList}>
                       {items.map((item, i) => (
@@ -195,14 +211,19 @@ export function toolNodeToToolCallProps(node: TraceNode): ToolCallProps {
     node.type === 'terminal' ||
     node.toolName === 'execute_command' ||
     node.toolName === 'execute' ||
+    node.toolName === 'custom_bash' ||
+    node.toolName === 'script_run' ||
+    node.toolName === 'script_run_trusted' ||
     node.toolName === 'terminal';
 
   if (isCommand) {
     return {
-      // 显示真实工具名（execute / execute_command / terminal），终端执行命令作为参数展示
+      // 显示真实工具名（execute / execute_command / script_run / terminal），终端执行命令作为参数展示
       tool: node.toolName || 'terminal',
       status,
-      arguments: node.command ? { command: node.command } : undefined,
+      arguments:
+        (node.args as Record<string, unknown> | undefined) ??
+        (node.command ? { command: node.command } : undefined),
       output: node.output,
       result: node.output,
       exitCode: node.exitCode,

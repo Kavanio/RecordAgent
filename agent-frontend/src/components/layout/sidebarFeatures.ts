@@ -4,6 +4,7 @@ import {
   CalendarDotsIcon,
   FolderOpenIcon,
   StudentIcon,
+  TerminalWindowIcon,
   WalletIcon,
 } from '@phosphor-icons/react';
 
@@ -15,6 +16,7 @@ export type SidebarFeatureId =
   | 'materials'
   | 'study'
   | 'task'
+  | 'script'
   | 'status';
 
 export const SIDEBAR_FEATURE_ITEMS = [
@@ -24,5 +26,6 @@ export const SIDEBAR_FEATURE_ITEMS = [
   { id: 'materials', label: '档案', Icon: FolderOpenIcon },
   { id: 'study', label: '记录', Icon: StudentIcon },
   { id: 'task', label: '任务', Icon: Bell },
+  { id: 'script', label: '脚本', Icon: TerminalWindowIcon },
   { id: 'status', label: '状态', Icon: Sparkles },
 ] as const;
