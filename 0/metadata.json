@@ -1,0 +1,37 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M86BDVKN2ET7KJ457MM9Q6S4",
+  "session_id": "c36e89c8-758d-40e1-ba31-32025b92e0da",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-24T08:40:45.574307Z",
+  "branch": "desktop/server-scripts",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "agent-backend/server-agents/src/main/java/butvan/agent/agents/storage/AgentStorageProperties.java",
+    "agent-backend/server-network/src/main/java/butvan/agent/network/config/ApiTokenFilter.java",
+    "agent-backend/server-network/src/main/java/butvan/agent/network/script/ServerScriptController.java",
+    "agent-backend/server-network/src/main/java/butvan/agent/network/script/ServerScriptDtos.java",
+    "agent-backend/server-network/src/main/java/butvan/agent/network/script/ServerScriptModels.java",
+    "agent-backend/server-network/src/main/java/butvan/agent/network/script/ServerScriptRunner.java",
+    "agent-backend/server-network/src/main/java/butvan/agent/network/script/ServerScriptService.java",
+    "agent-backend/server-network/src/main/java/butvan/agent/network/script/ServerScriptStore.java",
+    "agent-backend/server-network/src/test/java/butvan/agent/network/script/ServerScriptServiceTest.java"
+  ],
+  "agent": "Antigravity",
+  "model": "gemini-4-carbon-high",
+  "turn_id": "8c7f7c7b2d70",
+  "redaction": {
+    "replacements": 6,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 5,
+      "credentialed_uri": 0,
+      "entropy": 1,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
