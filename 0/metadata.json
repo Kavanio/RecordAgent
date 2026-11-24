@@ -1,0 +1,34 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M86CQA185S21BC4BE74KVTJ5",
+  "session_id": "c36e89c8-758d-40e1-ba31-32025b92e0da",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-24T09:03:23.318941Z",
+  "branch": "desktop/server-scripts",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "AGENTS.md",
+    "UI COMPONENTS.md",
+    "agent-backend/server-network/AGENTS.md",
+    "agent-frontend/AGENTS.md"
+  ],
+  "agent": "Antigravity",
+  "model": "gemini-4-carbon-high",
+  "turn_id": "8c7f7c7b2d70",
+  "checkpoint_transcript_start": 232,
+  "transcript_lines_at_start": 232,
+  "redaction": {
+    "replacements": 8,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 5,
+      "credentialed_uri": 0,
+      "entropy": 3,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
