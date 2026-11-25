@@ -210,7 +210,7 @@ test('展示部署端服务器与已登记 bat 脚本，点击运行后滑出浅
   assert.match(bodyText, /exit 0/);
 });
 
-test('支持通过弹窗配置新的 bat 脚本路径并设置 Agent 免审批开关', async () => {
+test('支持通过右侧抽屉配置新的 bat 脚本路径，低频运行参数默认折叠', async () => {
   await renderPage();
   await clickButton('配置脚本');
 
@@ -218,6 +218,10 @@ test('支持通过弹窗配置新的 bat 脚本路径并设置 Agent 免审批�
   const pathInput = document.querySelector('#script-path-input');
   assert.ok(nameInput);
   assert.ok(pathInput);
+  assert.equal(document.querySelector('#script-workdir-input'), null);
+
+  await clickButton('高级选项');
+  assert.ok(document.querySelector('#script-workdir-input'));
 
   await act(async () => {
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(
