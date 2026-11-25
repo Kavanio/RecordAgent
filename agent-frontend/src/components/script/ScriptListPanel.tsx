@@ -1,140 +1,145 @@
-import { Pencil, Play, Plus, Search, ShieldCheck, Square, Terminal, Trash2 } from 'lucide-react';
+import { History, Pencil, Play, Plus, Square, Terminal, Trash2 } from 'lucide-react';
 import type { ScriptItem } from '../../types/serverScript';
 import { Button } from '../common/Button';
-import { formatRunStatus, scriptExtensionBadge } from './scriptPresentation';
+import { formatRunDuration, formatRunStatus, scriptExtensionBadge } from './scriptPresentation';
 import styles from './ServerScriptPage.module.css';
 
 interface ScriptListPanelProps {
   scripts: ScriptItem[];
-  selectedScriptId: string | null;
   search: string;
-  onSearchChange: (value: string) => void;
-  onSelectScript: (script: ScriptItem) => void;
   onRunScript: (script: ScriptItem) => void;
   onStopRun: (runId: string) => void;
+  onInspectScript: (script: ScriptItem) => void;
   onCreateScript: () => void;
   onEditScript: (script: ScriptItem) => void;
   onDeleteScript: (script: ScriptItem) => void;
 }
 
+/** 极简无边框平铺脚本列表（视觉与 TaskPage 保持完全一致）。 */
 export function ScriptListPanel({
   scripts,
-  selectedScriptId,
   search,
-  onSearchChange,
-  onSelectScript,
   onRunScript,
   onStopRun,
+  onInspectScript,
   onCreateScript,
   onEditScript,
   onDeleteScript,
 }: ScriptListPanelProps) {
+  if (scripts.length === 0) {
+    return (
+      <section className={styles.empty}>
+        <Terminal size={26} strokeWidth={1.6} aria-hidden="true" />
+        <h2>{search ? '没有找到匹配的脚本' : '尚未配置可执行脚本'}</h2>
+        <p>
+          登记服务器上的 <code>.bat</code>、<code>.ps1</code> 或 <code>.sh</code> 脚本路径后，可在此直接运行，也能在对话中让 Agent 帮你查找并实时输出日志。
+        </p>
+        {!search && (
+          <Button size="sm" variant="primary" icon={<Plus size={14} />} onClick={onCreateScript}>
+            配置第一个脚本
+          </Button>
+        )}
+      </section>
+    );
+  }
+
   return (
-    <section className={styles.leftColumn} aria-label="已配置脚本列表">
-      <div className={styles.searchBar}>
-        <Search size={15} className={styles.searchIcon} aria-hidden="true" />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="搜索脚本名称、路径或用途…"
-          aria-label="搜索可执行脚本"
-          className={styles.searchInput}
-        />
-      </div>
+    <div className={styles.list} role="list" aria-label="已配置脚本列表">
+      {scripts.map((script) => {
+        const runningId = script.runningRunId;
+        const lastStatus = script.lastRun ? formatRunStatus(script.lastRun.status) : null;
+        return (
+          <article key={script.id} className={styles.row} role="listitem">
+            <div className={styles.rowTop}>
+              <div className={styles.rowHeading}>
+                <h2>{script.name}</h2>
+                <span className={styles.extTag}>{scriptExtensionBadge(script.scriptPath)}</span>
+                {script.allowDirectAgentExecution && (
+                  <span className={styles.trustTag}>Agent 免审批</span>
+                )}
+              </div>
 
-      {scripts.length === 0 ? (
-        <div className={styles.emptyCard}>
-          <Terminal size={26} className={styles.emptyIcon} aria-hidden="true" />
-          <h3>{search ? '没有匹配的脚本' : '暂未配置可执行脚本'}</h3>
-          <p>
-            配置服务器上的 <code>.bat</code>、<code>.ps1</code> 或 <code>.sh</code> 脚本路径后，可在此一键运行，也可在对话中直接让 Agent 帮你查找并执行。
-          </p>
-          {!search && (
-            <Button size="sm" variant="primary" icon={<Plus size={14} />} onClick={onCreateScript}>
-              添加第一个脚本
-            </Button>
-          )}
-        </div>
-      ) : (
-        <div className={styles.scriptList}>
-          {scripts.map((script) => {
-            const isSelected = selectedScriptId === script.id;
-            const runningId = script.runningRunId;
-            const lastStatus = script.lastRun ? formatRunStatus(script.lastRun.status) : null;
-            return (
-              <article
-                key={script.id}
-                className={`${styles.scriptCard} ${isSelected ? styles.scriptCardActive : ''}`}
-                onClick={() => onSelectScript(script)}
-              >
-                <div className={styles.cardTop}>
-                  <div className={styles.cardTitleGroup}>
-                    <span className={styles.extBadge}>{scriptExtensionBadge(script.scriptPath)}</span>
-                    <h3 className={styles.scriptName}>{script.name}</h3>
-                  </div>
-                  {script.allowDirectAgentExecution && (
-                    <span className={styles.trustPill} title="Agent 可在对话中免审批直接运行">
-                      <ShieldCheck size={12} aria-hidden="true" /> Agent 免审批
-                    </span>
-                  )}
-                </div>
-
-                <code className={styles.scriptPath} title={script.scriptPath}>
-                  {script.scriptPath}
-                </code>
-
-                {script.description && <p className={styles.scriptDesc}>{script.description}</p>}
-
-                <div className={styles.cardFooter} onClick={(e) => e.stopPropagation()}>
-                  <span className={styles.lastRunHint}>
-                    {runningId ? '● 正在执行…' : lastStatus ? `上次：${lastStatus.label}` : '尚未执行'}
+              <div className={styles.statusIndicator}>
+                {runningId ? (
+                  <span className={styles.statusRunning}>
+                    <span className={styles.pulseDot} />
+                    运行中
                   </span>
+                ) : lastStatus ? (
+                  <span className={styles.statusText}>
+                    {lastStatus.label}
+                    {script.lastRun?.durationMs != null
+                      ? ` · ${formatRunDuration(script.lastRun.durationMs)}`
+                      : ''}
+                  </span>
+                ) : (
+                  <span className={styles.statusMuted}>未执行</span>
+                )}
+              </div>
+            </div>
 
-                  <div className={styles.cardActions}>
-                    {runningId ? (
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        icon={<Square size={12} />}
-                        onClick={() => onStopRun(runningId)}
-                      >
-                        停止
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        icon={<Play size={12} />}
-                        onClick={() => onRunScript(script)}
-                      >
-                        运行
-                      </Button>
-                    )}
-                    <button
-                      type="button"
-                      className={styles.smallIconBtn}
-                      aria-label={`编辑 ${script.name}`}
-                      onClick={() => onEditScript(script)}
-                    >
-                      <Pencil size={13.5} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`${styles.smallIconBtn} ${styles.smallDangerBtn}`}
-                      aria-label={`删除 ${script.name}`}
-                      disabled={Boolean(runningId)}
-                      onClick={() => onDeleteScript(script)}
-                    >
-                      <Trash2 size={13.5} />
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-    </section>
+            {script.description && <p className={styles.rowDesc}>{script.description}</p>}
+
+            <div className={styles.rowMeta}>
+              <code className={styles.rowPath} title={script.scriptPath}>
+                {script.scriptPath}
+              </code>
+              {script.workingDir && (
+                <span className={styles.rowWorkDir} title={script.workingDir}>
+                  目录：{script.workingDir}
+                </span>
+              )}
+            </div>
+
+            <div className={styles.rowActions} role="group" aria-label={`${script.name}的操作`}>
+              {runningId ? (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  icon={<Square size={12} />}
+                  onClick={() => onStopRun(runningId)}
+                >
+                  停止
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  icon={<Play size={12} />}
+                  onClick={() => onRunScript(script)}
+                >
+                  运行
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<History size={13} />}
+                onClick={() => onInspectScript(script)}
+              >
+                {runningId ? '实时日志' : '日志'}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<Pencil size={13} />}
+                onClick={() => onEditScript(script)}
+              >
+                编辑
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<Trash2 size={13} />}
+                disabled={Boolean(runningId)}
+                onClick={() => onDeleteScript(script)}
+              >
+                删除
+              </Button>
+            </div>
+          </article>
+        );
+      })}
+    </div>
   );
 }

@@ -192,9 +192,9 @@ async function clickButton(label) {
   await act(async () => btn.click());
 }
 
-test('展示部署端服务器与已登记 bat 脚本，点击运行后通过 SSE 实时输出完整日志', async () => {
+test('展示部署端服务器与已登记 bat 脚本，点击运行后滑出浅色抽屉并通过 SSE 实时输出完整日志', async () => {
   await renderPage();
-  assert.match(view.text(), /后端主机：Windows \(WIN-DEPLOY-01\)/);
+  assert.match(view.text(), /当前后端 · Windows/);
   assert.match(view.text(), /更新项目的 bat 脚本/);
   assert.match(view.text(), /Agent 免审批/);
 
@@ -203,10 +203,11 @@ test('展示部署端服务器与已登记 bat 脚本，点击运行后通过 SS
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
 
-  assert.match(view.text(), /正在拉取最新代码并重启服务/);
-  assert.match(view.text(), /项目更新完成/);
-  assert.match(view.text(), /运行成功/);
-  assert.match(view.text(), /exit 0/);
+  const bodyText = document.body.textContent || '';
+  assert.match(bodyText, /正在拉取最新代码并重启服务/);
+  assert.match(bodyText, /项目更新完成/);
+  assert.match(bodyText, /运行成功/);
+  assert.match(bodyText, /exit 0/);
 });
 
 test('支持通过弹窗配置新的 bat 脚本路径并设置 Agent 免审批开关', async () => {

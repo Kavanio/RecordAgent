@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { AlertTriangle, Plus, Server, Settings2, Terminal } from 'lucide-react';
+import { History, Plus, Search, Server, Settings2, Terminal } from 'lucide-react';
 import type { ScriptItem } from '../../types/serverScript';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { LoadingTree } from '../common/LoadingTree';
-import { Select } from '../common/Select';
 import { TopBar } from '../common/TopBar';
 import { TopBarAction } from '../common/TopBarAction';
 import { ScriptConsolePanel } from './ScriptConsolePanel';
@@ -19,6 +18,7 @@ interface ServerScriptPageProps {
   onOpenSettings: () => void;
 }
 
+/** 极简居中单栏部署脚本工作台：纯白画布 + 服务器分段切换 + 无边框列表 + 按需右侧浅色日志抽屉。 */
 export function ServerScriptPage({ onOpenSettings }: ServerScriptPageProps) {
   const {
     workspace,
@@ -46,12 +46,39 @@ export function ServerScriptPage({ onOpenSettings }: ServerScriptPageProps) {
     serverActions,
   } = useServerScriptWorkspace();
 
+  const [consoleOpen, setConsoleOpen] = useState(false);
   const [serverModalOpen, setServerModalOpen] = useState(false);
   const [scriptModal, setScriptModal] = useState<{ open: boolean; script?: ScriptItem | null }>({
     open: false,
   });
   const [deleteTarget, setDeleteTarget] = useState<ScriptItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  const runningRun = workspace?.recentRuns.find((r) => r.status === 'RUNNING') ?? null;
+
+  const handleRunAndOpenConsole = async (script: ScriptItem) => {
+    setConsoleOpen(true);
+    await runScript(script);
+  };
+
+  const handleInspectScript = (script: ScriptItem) => {
+    setSelectedScriptId(script.id);
+    setConsoleOpen(true);
+    if (script.runningRunId) {
+      attachRunStream(script.runningRunId);
+    } else if (script.lastRun) {
+      void inspectRun(script.lastRun);
+    }
+  };
+
+  const handleOpenHistoryDrawer = () => {
+    setConsoleOpen(true);
+    if (runningRun) {
+      attachRunStream(runningRun.runId);
+    } else if (!activeRun && workspace?.recentRuns[0]) {
+      void inspectRun(workspace.recentRuns[0]);
+    }
+  };
 
   const handleConfirmDeleteScript = async () => {
     if (!deleteTarget) return;
@@ -68,28 +95,15 @@ export function ServerScriptPage({ onOpenSettings }: ServerScriptPageProps) {
     <main className={styles.page}>
       <TopBar
         icon={<Terminal size={19} />}
-        title="部署脚本"
-        subtitle={
-          workspace
-            ? `后端主机：${formatServerOs(workspace.host.hostOs)} (${workspace.host.hostName})`
-            : '管理部署端服务器与可执行脚本'
-        }
+        title="脚本"
+        subtitle={workspace ? `当前后端 · ${formatServerOs(workspace.host.hostOs)}` : '部署服务器与可执行脚本'}
         actions={
-          <div className={styles.topActions}>
-            {workspace && workspace.servers.length > 0 && (
-              <Select
-                aria-label="选择部署端服务器"
-                options={workspace.servers.map((s) => ({
-                  label: `${s.name} · ${formatServerOs(s.osType)}`,
-                  value: s.id,
-                }))}
-                value={activeServer?.id || ''}
-                fieldSize="sm"
-                onChange={(e) => void selectServer(e.target.value)}
-              />
-            )}
-            <TopBarAction variant="outline" icon={<Server size={14} />} onClick={() => setServerModalOpen(true)}>
-              服务器配置
+          <div className={styles.headerActions}>
+            <TopBarAction variant="ghost" icon={<History size={15} />} onClick={handleOpenHistoryDrawer}>
+              运行日志
+            </TopBarAction>
+            <TopBarAction variant="ghost" icon={<Server size={15} />} onClick={() => setServerModalOpen(true)}>
+              服务器
             </TopBarAction>
             <TopBarAction
               variant="ghost"
@@ -98,7 +112,7 @@ export function ServerScriptPage({ onOpenSettings }: ServerScriptPageProps) {
               icon={<Settings2 size={17} />}
               onClick={onOpenSettings}
             >
-              <span className={styles.srOnly}>后端连接设置</span>
+              <span className={styles.visuallyHidden}>后端连接设置</span>
             </TopBarAction>
             <TopBarAction
               variant="primary"
@@ -112,73 +126,120 @@ export function ServerScriptPage({ onOpenSettings }: ServerScriptPageProps) {
         }
       />
 
-      <div className={styles.body}>
-        {loading ? (
-          <div className={styles.centerState}>
-            <LoadingTree size="medium" label="正在读取部署端服务器与脚本…" />
-          </div>
-        ) : loadError || !workspace ? (
-          <div className={styles.centerState}>
-            <p className={styles.errorText}>{loadError || '无法连接部署脚本服务'}</p>
-            <Button variant="outline" onClick={() => void loadWorkspace()}>
-              重试加载
-            </Button>
-          </div>
-        ) : (
-          <div className={styles.contentWrap}>
-            {activeServer && !activeServer.matchesCurrentHost && (
-              <div className={styles.mismatchBanner} role="status">
-                <AlertTriangle size={15} className={styles.warnIcon} aria-hidden="true" />
-                <span>
-                  所选部署服务器为 <strong>{formatServerOs(activeServer.osType)}</strong>，而当前连接的后端实际运行在{' '}
-                  <strong>{formatServerOs(workspace.host.hostOs)}</strong>。若要直接执行 Windows .bat 脚本，请确认已在「后端连接」中连接到该 Windows 服务器。
-                </span>
-                <Button size="sm" variant="outline" onClick={onOpenSettings}>
-                  后端连接
+      <div className={styles.workspace}>
+        <div className={styles.content}>
+          <div className={styles.contentInner}>
+            {loading ? (
+              <section className={styles.empty}>
+                <LoadingTree label="正在读取部署脚本…" />
+              </section>
+            ) : loadError || !workspace ? (
+              <section className={styles.empty}>
+                <p role="status">{loadError || '暂时无法连接部署脚本服务，请检查后端连接后重试。'}</p>
+                <Button size="sm" variant="outline" onClick={() => void loadWorkspace()}>
+                  重试加载
                 </Button>
-              </div>
+              </section>
+            ) : (
+              <>
+                <div className={styles.toolbar}>
+                  <div className={styles.tabs} role="tablist" aria-label="选择部署端服务器">
+                    {workspace.servers.map((server) => (
+                      <button
+                        key={server.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeServer?.id === server.id}
+                        className={activeServer?.id === server.id ? styles.activeTab : ''}
+                        onClick={() => void selectServer(server.id)}
+                      >
+                        {server.name}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className={styles.toolbarActions}>
+                    <span className={styles.hostBadge} title={workspace.host.osName}>
+                      {activeServer?.matchesCurrentHost
+                        ? `${formatServerOs(workspace.host.hostOs)} · 已匹配`
+                        : `后端 ${formatServerOs(workspace.host.hostOs)}`}
+                    </span>
+                    <label className={styles.search}>
+                      <Search size={15} aria-hidden="true" />
+                      <input
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        aria-label="搜索可执行脚本"
+                        placeholder="搜索脚本"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {activeServer && !activeServer.matchesCurrentHost && (
+                  <div className={styles.noticeRow} role="status">
+                    <span>
+                      当前选择的是 {formatServerOs(activeServer.osType)} 服务器配置，但已连接的后端运行在{' '}
+                      {formatServerOs(workspace.host.hostOs)}。如需执行 Windows .bat 脚本，请先连接对应后端。
+                    </span>
+                    <Button size="sm" variant="ghost" onClick={onOpenSettings}>
+                      切换后端
+                    </Button>
+                  </div>
+                )}
+
+                {runningRun && !consoleOpen && (
+                  <div className={styles.liveBar} role="status">
+                    <span className={styles.liveBarInfo}>
+                      <span className={styles.pulseDot} />
+                      正在运行「{runningRun.scriptName}」…
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setConsoleOpen(true);
+                        attachRunStream(runningRun.runId);
+                      }}
+                    >
+                      查看实时日志
+                    </Button>
+                  </div>
+                )}
+
+                <ScriptListPanel
+                  scripts={visibleScripts}
+                  search={search}
+                  onRunScript={(script) => void handleRunAndOpenConsole(script)}
+                  onStopRun={(runId) => void stopRun(runId)}
+                  onInspectScript={handleInspectScript}
+                  onCreateScript={() => setScriptModal({ open: true, script: null })}
+                  onEditScript={(script) => setScriptModal({ open: true, script })}
+                  onDeleteScript={setDeleteTarget}
+                />
+              </>
             )}
-
-            <div className={styles.splitGrid}>
-              <ScriptListPanel
-                scripts={visibleScripts}
-                selectedScriptId={selectedScript?.id ?? null}
-                search={search}
-                onSearchChange={setSearch}
-                onSelectScript={(script) => {
-                  setSelectedScriptId(script.id);
-                  if (script.runningRunId && activeRun?.runId !== script.runningRunId) {
-                    attachRunStream(script.runningRunId);
-                  } else if (script.lastRun && activeRun?.scriptId !== script.id) {
-                    void inspectRun(script.lastRun);
-                  }
-                }}
-                onRunScript={(script) => void runScript(script)}
-                onStopRun={(runId) => void stopRun(runId)}
-                onCreateScript={() => setScriptModal({ open: true, script: null })}
-                onEditScript={(script) => setScriptModal({ open: true, script })}
-                onDeleteScript={setDeleteTarget}
-              />
-
-              <ScriptConsolePanel
-                selectedScript={selectedScript}
-                activeRun={activeRun}
-                consoleOutput={consoleOutput}
-                loadingLog={loadingLog}
-                runs={filteredRuns}
-                stoppingRunId={stoppingRunId}
-                onRunScript={(script) => void runScript(script)}
-                onStopRun={(runId) => void stopRun(runId)}
-                onSelectRun={(run) => void inspectRun(run)}
-                onRefresh={() => {
-                  void loadWorkspace(true);
-                  if (activeRun) void inspectRun(activeRun);
-                }}
-              />
-            </div>
           </div>
-        )}
+        </div>
       </div>
+
+      <ScriptConsolePanel
+        open={consoleOpen}
+        selectedScript={selectedScript}
+        activeRun={activeRun}
+        consoleOutput={consoleOutput}
+        loadingLog={loadingLog}
+        runs={filteredRuns}
+        stoppingRunId={stoppingRunId}
+        onClose={() => setConsoleOpen(false)}
+        onRunScript={(script) => void handleRunAndOpenConsole(script)}
+        onStopRun={(runId) => void stopRun(runId)}
+        onSelectRun={(run) => void inspectRun(run)}
+        onRefresh={() => {
+          void loadWorkspace(true);
+          if (activeRun) void inspectRun(activeRun);
+        }}
+      />
 
       {workspace && serverModalOpen && (
         <ServerManageModal
