@@ -216,15 +216,15 @@ test('多轮工具与思考夹杂时，两段阶段结论间合并为单条活�
   assert.equal(buttons.some((btn) => btn.textContent?.includes('已思考') || btn.textContent?.includes('思考中')), false);
 });
 
-test('Agent 对话中运行部署脚本时自动展开工具组与实时输出日志', async () => {
+test('Agent 对话中运行部署脚本时渲染专属极简脚本终端卡，隐藏底层 JSON 并实时识别进度与日志', async () => {
   const scriptStreamingMsg = {
     id: 'msg-script-live',
     role: 'assistant',
-    content: '正在为你运行更新项目的 bat 脚本。',
+    content: '正在为你运行更新项目的脚本。',
     createdAt: Date.now(),
     startTime: Date.now(),
     blocks: [
-      { id: 'b0', kind: 'text', content: '正在为你运行更新项目的 bat 脚本。' },
+      { id: 'b0', kind: 'text', content: '正在为你运行更新项目的脚本。' },
       {
         id: 'b1',
         kind: 'tool_group',
@@ -233,7 +233,7 @@ test('Agent 对话中运行部署脚本时自动展开工具组与实时输出�
             toolCallId: 'call-script-1',
             toolName: 'script_run_trusted',
             command: '{"request":{"scriptId":"sc-1","scriptName":"更新项目的脚本"}}',
-            output: '[1/2] git pull success\n[2/2] restarting service...\n',
+            output: '[2026-11-25T02:27:03Z] 开始执行脚本「更新项目的脚本」 (/Users/butvan/Desktop/test-deploy.sh)\n[1/2] git pull success\nWARN: cache skipped\n',
             status: 'running',
           },
         ],
@@ -247,11 +247,12 @@ test('Agent 对话中运行部署脚本时自动展开工具组与实时输出�
     onOpenTokenUsage() {},
   }));
 
-  const groupBtn = [...document.querySelectorAll('button')]
-    .find((btn) => btn.textContent?.includes('正在运行部署脚本'));
-  assert.ok(groupBtn);
-  assert.equal(groupBtn.getAttribute('aria-expanded'), 'true');
-  assert.match(document.body.textContent || '', /更新项目的脚本/);
-  assert.match(document.body.textContent || '', /\[1\/2\] git pull success/);
-  assert.match(document.body.textContent || '', /\[2\/2\] restarting service/);
+  const text = document.body.textContent || '';
+  assert.match(text, /更新项目的脚本/);
+  assert.match(text, /test-deploy\.sh/);
+  assert.match(text, /执行中 50%/);
+  assert.match(text, /\[1\/2\] git pull success/);
+  assert.match(text, /WARN: cache skipped/);
+  assert.doesNotMatch(text, /script_run_trusted/);
+  assert.doesNotMatch(text, /"scriptId"/);
 });

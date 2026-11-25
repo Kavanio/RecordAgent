@@ -2,8 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { AlertCircle, ChevronDown, Layers, Loader2 } from 'lucide-react';
 import type { ToolExecution } from '../../types/chat';
 import { formatToolGroupSummary, toolExecutionToTraceNode } from '../../features/chat/messageBlocks';
+import { ScriptRunCard } from './ScriptRunCard';
 import { ToolCall, toolNodeToToolCallProps } from './ToolCall';
 import styles from './ToolGroupBlock.module.css';
+
+function isScriptRunTool(tool: ToolExecution): boolean {
+  return tool.toolName === 'script_run' || tool.toolName === 'script_run_trusted';
+}
 
 export interface ToolGroupBlockProps {
   tools: ToolExecution[];
@@ -26,9 +31,7 @@ export const ToolGroupBlock: React.FC<ToolGroupBlockProps> = ({
 }) => {
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
   const hasStreamingScript = isGenerating && tools.some(
-    (t) =>
-      t.status === 'running' &&
-      (t.toolName === 'script_run' || t.toolName === 'script_run_trusted'),
+    (t) => t.status === 'running' && isScriptRunTool(t),
   );
   const open = userOpen !== null ? userOpen : defaultOpen || hasStreamingScript;
   const summary = useMemo(
@@ -37,6 +40,23 @@ export const ToolGroupBlock: React.FC<ToolGroupBlockProps> = ({
   );
 
   if (tools.length === 0) return null;
+
+  // 纯部署脚本执行组直接展示专属 ScriptRunCard，避免外层再套一层“已运行部署脚本”折叠框
+  if (tools.every(isScriptRunTool)) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.list}>
+          {tools.map((tool, index) => (
+            <ScriptRunCard
+              key={tool.toolCallId || index}
+              tool={tool}
+              defaultOpen={isGenerating || tool.status === 'running' || tools.length === 1}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.container}>
@@ -71,10 +91,18 @@ export const ToolGroupBlock: React.FC<ToolGroupBlockProps> = ({
         <div className={styles.channelInner}>
           <div className={styles.list}>
             {tools.map((tool, index) => (
-              <ToolCall
-                key={tool.toolCallId || index}
-                {...toolNodeToToolCallProps(toolExecutionToTraceNode(tool, resolveToolLabel))}
-              />
+              isScriptRunTool(tool) ? (
+                <ScriptRunCard
+                  key={tool.toolCallId || index}
+                  tool={tool}
+                  defaultOpen
+                />
+              ) : (
+                <ToolCall
+                  key={tool.toolCallId || index}
+                  {...toolNodeToToolCallProps(toolExecutionToTraceNode(tool, resolveToolLabel))}
+                />
+              )
             ))}
           </div>
         </div>
