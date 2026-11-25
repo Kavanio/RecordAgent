@@ -2,13 +2,16 @@ package butvan.agent.network.script;
 
 import butvan.agent.agents.tool.AgentToolModule;
 import butvan.agent.network.script.ServerScriptDtos.ScriptItemDto;
+import butvan.agent.network.script.ServerScriptDtos.ScriptRunSummaryDto;
 import butvan.agent.network.script.ServerScriptDtos.ServerProfileDto;
 import butvan.agent.network.script.ServerScriptDtos.WorkspaceSnapshotDto;
 import butvan.agent.network.script.ServerScriptService.AgentScriptExecutionOutcome;
+import butvan.agent.network.script.ServerScriptService.AgentScriptRunLogsResult;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.ToolResultBlock;
+import io.agentscope.core.message.ToolResultState;
 import io.agentscope.core.tool.Tool;
 import io.agentscope.core.tool.ToolEmitter;
 import io.agentscope.core.tool.ToolParam;
@@ -60,7 +63,8 @@ public class ServerScriptTool implements AgentToolModule {
 
     @Tool(name = "script_run",
             description = "在当前后端所在部署服务器上执行已登记的脚本，并在对话中实时流式输出完整运行日志。"
-                    + "适用于 allowDirectAgentExecution=false 的脚本（遵循会话权限模式，默认需用户点击批准后执行）。")
+                    + "适用于 allowDirectAgentExecution=false 的脚本（遵循会话权限模式，默认需用户点击批准后执行）。"
+                    + "若运行失败或输出日志出现报错，需基于日志分析报错定位、原因并给出可执行的修改建议。")
     public ToolResultBlock runScript(
             @ToolParam(name = "request", description = "必填 scriptId（来自 script_list），建议同时传入 scriptName 便于界面展示") RunScriptRequest request,
             RuntimeContext context,
@@ -71,13 +75,48 @@ public class ServerScriptTool implements AgentToolModule {
 
     @Tool(name = "script_run_trusted",
             description = "直接执行已由用户在配置中勾选“允许 Agent 直接运行（免审批）”（allowDirectAgentExecution=true）的受信任部署脚本，"
-                    + "并在对话中实时流式输出完整运行日志。未勾选免审批的脚本严禁使用本工具，必须改用 script_run。")
+                    + "并在对话中实时流式输出完整运行日志。未勾选免审批的脚本严禁使用本工具，必须改用 script_run。"
+                    + "若运行失败或输出日志出现报错，需基于日志分析报错定位、原因并给出可执行的修改建议。")
     public ToolResultBlock runTrustedScript(
             @ToolParam(name = "request", description = "必填 scriptId（仅限 allowDirectAgentExecution=true 的脚本），建议传入 scriptName") RunScriptRequest request,
             RuntimeContext context,
             ToolEmitter emitter
     ) {
         return doExecute(request, context, emitter, true);
+    }
+
+    @Tool(name = "script_run_logs",
+            description = "只读查询部署脚本的历史运行记录与控制台输出日志（涵盖工作台手动运行及对话触发记录）。"
+                    + "当用户询问最近某次脚本运行结果、或要求排查分析工作台手动运行日志中的报错原因与修改建议时调用。",
+            readOnly = true)
+    public ToolResultBlock readRunLogs(
+            @ToolParam(name = "request", description = "可选筛选条件：runId（精确查询某次运行日志）、scriptId、query（按脚本名/路径/报错关键词过滤）、limit（最多返回条数，默认 5，最大 10）") ReadRunLogsRequest request
+    ) {
+        String runId = request == null ? null : request.runId();
+        String scriptId = request == null ? null : request.scriptId();
+        String query = request == null ? null : request.query();
+        Integer limit = request == null ? null : request.limit();
+
+        AgentScriptRunLogsResult result;
+        try {
+            result = service.readRunsForAgent(runId, scriptId, query, limit);
+        } catch (IllegalArgumentException exception) {
+            return ToolResultBlock.error("Error: " + exception.getMessage());
+        }
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("matchedRuns", result.runs().stream().map(ServerScriptTool::summarizeRun).toList());
+        if (result.detailRun() != null) {
+            payload.put("selectedRun", summarizeRun(result.detailRun()));
+            payload.put("outputLog", result.truncatedLog().isBlank() ? "(无控制台输出)" : result.truncatedLog());
+            payload.put("errorSignalDetected", result.errorSignalDetected());
+            if (!result.diagnosticHint().isBlank()) {
+                payload.put("diagnosticHint", result.diagnosticHint());
+            }
+        } else {
+            payload.put("message", "未找到匹配的脚本运行记录。");
+        }
+        return ToolResultBlock.text(toJson(payload));
     }
 
     private ToolResultBlock doExecute(
@@ -102,7 +141,7 @@ public class ServerScriptTool implements AgentToolModule {
         );
         return outcome.ok()
                 ? ToolResultBlock.text(outcome.formattedMessage())
-                : ToolResultBlock.error(outcome.formattedMessage());
+                : ToolResultBlock.error(outcome.formattedMessage()).withState(ToolResultState.ERROR);
     }
 
     private static Map<String, Object> summarizeServer(ServerProfileDto server) {
@@ -133,6 +172,25 @@ public class ServerScriptTool implements AgentToolModule {
         return item;
     }
 
+    private static Map<String, Object> summarizeRun(ScriptRunSummaryDto run) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("runId", run.runId());
+        item.put("scriptId", run.scriptId());
+        item.put("scriptName", run.scriptName());
+        item.put("serverName", run.serverName());
+        item.put("scriptPath", run.scriptPath());
+        item.put("triggerSource", run.triggerSource());
+        item.put("status", run.status());
+        item.put("exitCode", run.exitCode());
+        item.put("startedAt", run.startedAt());
+        item.put("finishedAt", run.finishedAt());
+        item.put("durationMs", run.durationMs());
+        if (run.failureReason() != null && !run.failureReason().isBlank()) {
+            item.put("failureReason", run.failureReason());
+        }
+        return item;
+    }
+
     private String toJson(Object data) {
         try {
             return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(data);
@@ -144,4 +202,6 @@ public class ServerScriptTool implements AgentToolModule {
     public record ListScriptsRequest(String query, String serverId) {}
 
     public record RunScriptRequest(String scriptId, String scriptName) {}
+
+    public record ReadRunLogsRequest(String runId, String scriptId, String query, Integer limit) {}
 }

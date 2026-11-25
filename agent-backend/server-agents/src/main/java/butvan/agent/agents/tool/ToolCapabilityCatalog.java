@@ -39,7 +39,7 @@ public class ToolCapabilityCatalog {
                     names("capture_screen")),
             capability("desktop", "查看并操作后端所在电脑的桌面应用、窗口与无障碍界面元素（仅在配置启用时可用）",
                     prefixes("desktop_")),
-            capability("scripts", "查看部署端服务器信息、查找并运行系统中已配置的可执行脚本（如 .bat/.cmd/.ps1/.sh）并实时输出日志",
+            capability("scripts", "查看部署端服务器信息、查找并运行系统中已配置的可执行脚本（如 .bat/.cmd/.ps1/.sh）并实时输出日志，或读取历史运行日志以排查报错",
                     prefixes("script_")),
             capability("calendar", "查询、创建、更新、完成或删除日程与待办",
                     prefixes("calendar_")),

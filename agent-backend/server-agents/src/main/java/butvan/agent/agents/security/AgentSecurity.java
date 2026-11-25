@@ -49,6 +49,7 @@ public class AgentSecurity {
             "desktop_wait",
             "desktop_guide",
             "script_list",
+            "script_run_logs",
             "script_run_trusted"
     );
 

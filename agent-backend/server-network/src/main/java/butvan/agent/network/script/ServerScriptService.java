@@ -72,6 +72,15 @@ public class ServerScriptService {
             String formattedMessage
     ) {}
 
+    /** Agent 工具只读查询历史运行日志结果。 */
+    public record AgentScriptRunLogsResult(
+            List<ScriptRunSummaryDto> runs,
+            ScriptRunSummaryDto detailRun,
+            String truncatedLog,
+            boolean errorSignalDetected,
+            String diagnosticHint
+    ) {}
+
     /** 读取工作台首屏完整快照（当前主机、服务器档案、脚本列表与最近运行历史）。 */
     public WorkspaceSnapshotDto getWorkspaceSnapshot() {
         HostInfoDto host = runner.currentHostInfo();
@@ -379,6 +388,8 @@ public class ServerScriptService {
         String fullOutput = execution.outputText();
         String boundedOutput = truncateForModel(fullOutput);
         boolean ok = finished.status() == ScriptRunStatus.SUCCEEDED;
+        boolean hasErrorSignal = containsErrorSignal(fullOutput);
+        String diagnosticHint = buildDiagnosticHint(finished.status(), finished.exitCode(), hasErrorSignal);
 
         StringBuilder msg = new StringBuilder();
         msg.append("脚本名称: ").append(finished.scriptName()).append('\n');
@@ -397,7 +408,57 @@ public class ServerScriptService {
         }
         msg.append("--- 输出日志 ---\n");
         msg.append(boundedOutput.isBlank() ? "(无控制台输出)" : boundedOutput);
+        if (!diagnosticHint.isBlank()) {
+            msg.append("\n--- 诊断引导 ---\n").append(diagnosticHint);
+        }
         return new AgentScriptExecutionOutcome(ok, summaryDto, msg.toString());
+    }
+
+    /**
+     * 供 Agent 只读工具查询历史脚本运行记录与受控长度输出日志（兼容工作台手动执行与对话触发记录）。
+     */
+    public AgentScriptRunLogsResult readRunsForAgent(String runId, String scriptId, String query, Integer limit) {
+        if (runId != null && !runId.isBlank()) {
+            ScriptRunDetailDto detail = getRunDetail(runId.strip());
+            ScriptRunSummaryDto summary = detail.summary();
+            String rawLog = detail.output() == null ? "" : detail.output();
+            boolean hasError = containsErrorSignal(rawLog);
+            String hint = buildDiagnosticHint(parseStatus(summary.status()), summary.exitCode(), hasError);
+            return new AgentScriptRunLogsResult(
+                    List.of(summary),
+                    summary,
+                    truncateForModel(rawLog),
+                    hasError,
+                    hint
+            );
+        }
+
+        int boundedLimit = limit == null ? 5 : Math.max(1, Math.min(10, limit));
+        String normalizedScriptId = scriptId == null ? "" : scriptId.strip();
+        String normalizedQuery = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+
+        List<ScriptRunSummaryDto> matched = listRuns(null, normalizedScriptId.isEmpty() ? null : normalizedScriptId)
+                .stream()
+                .filter(run -> matchesRunQuery(run, normalizedQuery))
+                .limit(boundedLimit)
+                .toList();
+
+        if (matched.isEmpty()) {
+            return new AgentScriptRunLogsResult(List.of(), null, "", false, "");
+        }
+
+        ScriptRunSummaryDto latest = matched.get(0);
+        ScriptRunDetailDto latestDetail = getRunDetail(latest.runId());
+        String rawLog = latestDetail.output() == null ? "" : latestDetail.output();
+        boolean hasError = containsErrorSignal(rawLog);
+        String hint = buildDiagnosticHint(parseStatus(latestDetail.summary().status()), latestDetail.summary().exitCode(), hasError);
+        return new AgentScriptRunLogsResult(
+                matched,
+                latestDetail.summary(),
+                truncateForModel(rawLog),
+                hasError,
+                hint
+        );
     }
 
     /**
@@ -581,6 +642,89 @@ public class ServerScriptService {
         return output.substring(0, headLen)
                 + "\n...[中间省略 " + (output.length() - AGENT_RESULT_MAX_CHARS) + " 字符，完整日志可在脚本工作台查看]...\n"
                 + output.substring(output.length() - tailLen);
+    }
+
+    static boolean containsErrorSignal(String output) {
+        if (output == null || output.isBlank()) {
+            return false;
+        }
+        String[] lines = output.split("\\R");
+        for (int i = 0; i < lines.length; i++) {
+            String trimmed = lines[i].trim();
+            if (trimmed.isEmpty()) continue;
+            if (i == 0 && trimmed.startsWith("[") && trimmed.contains("开始执行脚本「")) {
+                continue;
+            }
+            if (trimmed.startsWith("[FAILED]") || trimmed.startsWith("[TIMED_OUT]")) {
+                return true;
+            }
+            String lower = trimmed.toLowerCase(Locale.ROOT);
+            boolean warnOnlyPrefix = lower.startsWith("warn:") || lower.startsWith("warning:") || lower.startsWith("[warn]");
+            if (warnOnlyPrefix && !lower.contains("exception") && !lower.contains("fatal") && !lower.contains("traceback")) {
+                continue;
+            }
+            if (lower.contains("error")
+                    || lower.contains("exception")
+                    || lower.contains("traceback")
+                    || lower.contains("fatal")
+                    || lower.contains("failed")
+                    || lower.contains("command not found")
+                    || lower.contains("permission denied")
+                    || lower.contains("access denied")
+                    || lower.contains("syntax error")
+                    || lower.contains("errno")
+                    || trimmed.contains("不是内部或外部命令")
+                    || trimmed.contains("拒绝访问")
+                    || trimmed.contains("报错")
+                    || trimmed.contains("异常")
+                    || trimmed.contains("失败")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static String buildDiagnosticHint(ScriptRunStatus status, Integer exitCode, boolean hasErrorSignal) {
+        boolean failed = status == ScriptRunStatus.FAILED
+                || status == ScriptRunStatus.TIMED_OUT
+                || (exitCode != null && exitCode != 0);
+        if (failed) {
+            String exitDesc = exitCode != null ? "，退出码 " + exitCode : "";
+            return "检测到脚本执行异常（状态 " + status.name() + exitDesc + "）。请基于上方输出日志直接为用户总结：\n"
+                    + "1. 报错定位（引用关键报错行或失败步骤）；\n"
+                    + "2. 原因分析（仅依据日志与已知环境事实，不凭空猜测）；\n"
+                    + "3. 可执行的修改或排查建议（优先给出明确的修复命令或脚本修改方向）。";
+        }
+        if (status == ScriptRunStatus.SUCCEEDED && hasErrorSignal) {
+            return "脚本虽以退出码 0 结束，但输出日志中疑似出现报错信息。请核对上方日志中的异常行："
+                    + "如确属错误，为用户说明报错定位、可能原因和修改建议；如属可忽略的正常输出，简短说明即可。";
+        }
+        return "";
+    }
+
+    private static boolean matchesRunQuery(ScriptRunSummaryDto run, String normalizedQuery) {
+        if (normalizedQuery.isEmpty()) return true;
+        String haystack = (
+                Objects.toString(run.scriptName(), "") + " "
+                        + Objects.toString(run.scriptPath(), "") + " "
+                        + Objects.toString(run.serverName(), "") + " "
+                        + Objects.toString(run.failureReason(), "")
+        ).toLowerCase(Locale.ROOT);
+        for (String token : normalizedQuery.split("\\s+")) {
+            if (!token.isEmpty() && haystack.contains(token)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static ScriptRunStatus parseStatus(String raw) {
+        if (raw == null || raw.isBlank()) return ScriptRunStatus.FAILED;
+        try {
+            return ScriptRunStatus.valueOf(raw.strip().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            return ScriptRunStatus.FAILED;
+        }
     }
 
     private static ServerProfileDto toServerDto(ServerProfileRecord server, int scriptCount, String currentHostOs) {

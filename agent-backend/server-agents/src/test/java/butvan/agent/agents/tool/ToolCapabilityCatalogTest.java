@@ -18,6 +18,7 @@ class ToolCapabilityCatalogTest {
         assertEquals("desktop", catalog.groupFor("desktop_action").orElseThrow().name());
         assertEquals("scripts", catalog.groupFor("script_list").orElseThrow().name());
         assertEquals("scripts", catalog.groupFor("script_run").orElseThrow().name());
+        assertEquals("scripts", catalog.groupFor("script_run_logs").orElseThrow().name());
         assertTrue(catalog.groupFor("diagnostic_ping").isEmpty());
     }
 
