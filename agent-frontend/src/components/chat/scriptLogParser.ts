@@ -17,6 +17,8 @@ export interface ParsedScriptOutput {
 const HEADER_PATTERN = /^\[([^\]]+)\]\s*开始执行脚本「([^」]+)」\s*\(([^)]+)\)\s*$/;
 const STEP_RATIO_PATTERN = /\[(\d+)\s*\/\s*(\d+)\]/;
 const PERCENT_PATTERN = /(\d{1,3})\s*%/;
+const OUTPUT_SECTION_MARKER = '\n--- 输出日志 ---\n';
+const DIAGNOSTIC_SECTION_MARKER = '\n--- 诊断引导 ---\n';
 
 function formatIsoClock(rawIso: string): string {
   const parsed = new Date(rawIso);
@@ -102,10 +104,35 @@ export function parseScriptRunOutput(rawOutput?: string): ParsedScriptOutput {
     return { lines: [], progressPercent: null, latestNonEmptyLine: '' };
   }
 
-  const rawLines = rawOutput.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
+  let normalized = rawOutput.replace(/\r\n/g, '\n');
   let scriptNameFromHeader: string | undefined;
   let scriptPathFromHeader: string | undefined;
   let startedAtLabel: string | undefined;
+
+  // 剥离附加给模型的内部诊断引导段，避免污染面向用户的终端日志视图
+  const diagIndex = normalized.indexOf(DIAGNOSTIC_SECTION_MARKER);
+  if (diagIndex >= 0) {
+    normalized = normalized.slice(0, diagIndex);
+  }
+
+  // 兼容历史会话重新加载时后端返回的格式化结果头（含 ToolResultBlock.error 追加的 "Error: " 前缀）
+  const strippedErrorPrefix = normalized.startsWith('Error: 脚本名称:')
+    ? normalized.slice('Error: '.length)
+    : normalized;
+  const outputMarkerIdx = strippedErrorPrefix.indexOf(OUTPUT_SECTION_MARKER);
+  if (outputMarkerIdx >= 0 && strippedErrorPrefix.startsWith('脚本名称:')) {
+    const metaBlock = strippedErrorPrefix.slice(0, outputMarkerIdx);
+    for (const metaLine of metaBlock.split('\n')) {
+      if (metaLine.startsWith('脚本名称:')) {
+        scriptNameFromHeader = metaLine.slice('脚本名称:'.length).trim() || undefined;
+      } else if (metaLine.startsWith('脚本路径:')) {
+        scriptPathFromHeader = metaLine.slice('脚本路径:'.length).trim() || undefined;
+      }
+    }
+    normalized = strippedErrorPrefix.slice(outputMarkerIdx + OUTPUT_SECTION_MARKER.length);
+  }
+
+  const rawLines = normalized.replace(/\n$/, '').split('\n');
   let startIndex = 0;
 
   if (rawLines.length > 0) {

@@ -958,11 +958,9 @@ export const MainLayout: React.FC<{
               recordTarget={recordTarget}
               recordInitialType={recordInitialType}
               existingSessionIds={new Set(sessions.map((s) => s.id))}
-              onOpenSession={(sessionId) => {
-                void handleSelectSession(sessionId);
-                setActiveFeature('chat');
-              }}
+              onOpenSession={(sessionId) => { void handleSelectSession(sessionId); setActiveFeature('chat'); }}
               onOpenSettings={(tab) => { setSettingsTab(tab); setIsSettingsOpen(true); }}
+              onAnalyzeWithAgent={(prompt) => { selectFeishuSession(null); setActiveFeature('chat'); if (activeSessionId && activeChatRunsRef.current.has(activeSessionId)) { showMessage('info', '当前对话正在回复中，请稍候或新建对话后再分析。'); return; } void handleSendMessage(prompt); }}
             />
           ) : (
             <ChannelConversationView session={feishuSession}>

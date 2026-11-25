@@ -34,6 +34,7 @@ const TOOL_ACTION_LABELS: Record<string, string> = {
   session_history: '读取历史对话',
   session_search: '搜索历史对话',
   script_list: '查找部署脚本',
+  script_run_logs: '读取脚本运行日志',
   script_run: '运行部署脚本',
   script_run_trusted: '运行部署脚本',
 };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCheck, Copy, Play, RotateCw, Square } from 'lucide-react';
+import { CheckCheck, Copy, Play, RotateCw, Sparkles, Square } from 'lucide-react';
 import type { ScriptItem, ScriptRunSummary } from '../../types/serverScript';
 import { Button } from '../common/Button';
 import { Drawer } from '../common/Drawer';
@@ -24,6 +24,7 @@ interface ScriptConsolePanelProps {
   onRunScript: (script: ScriptItem) => void;
   onStopRun: (runId: string) => void;
   onSelectRun: (run: ScriptRunSummary) => void;
+  onAnalyzeRun?: (run: ScriptRunSummary, hasErrorSignal: boolean) => void;
   onRefresh: () => void;
 }
 
@@ -40,6 +41,7 @@ export function ScriptConsolePanel({
   onRunScript,
   onStopRun,
   onSelectRun,
+  onAnalyzeRun,
   onRefresh,
 }: ScriptConsolePanelProps) {
   const [copied, setCopied] = useState(false);
@@ -72,6 +74,13 @@ export function ScriptConsolePanel({
 
   const statusMeta = activeRun ? formatRunStatus(activeRun.status) : null;
   const lines = consoleOutput ? consoleOutput.replace(/\n$/, '').split('\n') : [];
+  const hasErrorSignal = Boolean(
+    activeRun &&
+      (activeRun.status === 'FAILED' ||
+        activeRun.status === 'TIMED_OUT' ||
+        lines.some((line) => classifyLogLine(line) === 'error')),
+  );
+  const canAnalyze = Boolean(activeRun && !isRunning && onAnalyzeRun && (hasErrorSignal || consoleOutput.trim()));
   const title = activeRun?.scriptName || selectedScript?.name || '运行日志';
   const description = activeRun?.scriptPath || selectedScript?.scriptPath || '查看脚本实时输出与历史运行记录';
 
@@ -120,6 +129,16 @@ export function ScriptConsolePanel({
           </div>
 
           <div className={styles.actions}>
+            {canAnalyze && activeRun && onAnalyzeRun && (
+              <Button
+                size="sm"
+                variant="outline"
+                icon={<Sparkles size={12} />}
+                onClick={() => onAnalyzeRun(activeRun, hasErrorSignal)}
+              >
+                {hasErrorSignal ? '分析报错' : 'AI 分析'}
+              </Button>
+            )}
             {isRunning && activeRun ? (
               <Button
                 size="sm"

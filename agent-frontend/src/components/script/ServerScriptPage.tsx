@@ -16,10 +16,11 @@ import styles from './ServerScriptPage.module.css';
 
 interface ServerScriptPageProps {
   onOpenSettings: () => void;
+  onAnalyzeWithAgent?: (prompt: string) => void;
 }
 
 /** 极简居中单栏部署脚本工作台：纯白画布 + 服务器分段切换 + 无边框列表 + 按需右侧浅色日志抽屉。 */
-export function ServerScriptPage({ onOpenSettings }: ServerScriptPageProps) {
+export function ServerScriptPage({ onOpenSettings, onAnalyzeWithAgent }: ServerScriptPageProps) {
   const {
     workspace,
     loading,
@@ -235,6 +236,17 @@ export function ServerScriptPage({ onOpenSettings }: ServerScriptPageProps) {
         onRunScript={(script) => void handleRunAndOpenConsole(script)}
         onStopRun={(runId) => void stopRun(runId)}
         onSelectRun={(run) => void inspectRun(run)}
+        onAnalyzeRun={
+          onAnalyzeWithAgent
+            ? (run, hasError) => {
+                setConsoleOpen(false);
+                const prompt = hasError
+                  ? `请读取脚本「${run.scriptName}」的运行日志（runId: ${run.runId}），基于报错日志定位报错位置、分析原因并给出修改建议。`
+                  : `请读取脚本「${run.scriptName}」的运行日志（runId: ${run.runId}），帮我检查本次运行输出是否有异常或可优化项。`;
+                onAnalyzeWithAgent(prompt);
+              }
+            : undefined
+        }
         onRefresh={() => {
           void loadWorkspace(true);
           if (activeRun) void inspectRun(activeRun);

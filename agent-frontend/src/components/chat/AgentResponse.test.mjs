@@ -256,3 +256,51 @@ test('Agent 对话中运行部署脚本时渲染专属极简脚本终端卡，�
   assert.doesNotMatch(text, /script_run_trusted/);
   assert.doesNotMatch(text, /"scriptId"/);
 });
+
+test('重载历史脚本失败结果时剥离内部诊断引导并保留报错日志展示', async () => {
+  const reloadedFailedMsg = {
+    id: 'msg-script-reloaded-fail',
+    role: 'assistant',
+    content: '报错原因已定位。',
+    createdAt: Date.now(),
+    blocks: [
+      {
+        id: 'b0',
+        kind: 'tool_group',
+        tools: [
+          {
+            toolCallId: 'call-script-2',
+            toolName: 'script_run',
+            command: '{"request":{"scriptId":"sc-2"}}',
+            output: [
+              'Error: 脚本名称: 构建后端服务',
+              '所属服务器: macOS 本机服务器',
+              '脚本路径: /opt/deploy/build.sh',
+              '运行状态: FAILED (exit 1) · 耗时 420ms',
+              '--- 输出日志 ---',
+              '[2026-11-25T02:27:03Z] 开始执行脚本「构建后端服务」 (/opt/deploy/build.sh)',
+              'ERROR: maven compile failed',
+              '--- 诊断引导 ---',
+              '检测到脚本执行异常（状态 FAILED，退出码 1）。请基于上方输出日志直接为用户总结：',
+            ].join('\n'),
+            status: 'failed',
+          },
+        ],
+      },
+      { id: 'b1', kind: 'text', content: '报错原因已定位。' },
+    ],
+  };
+
+  view = await mount(React.createElement(AssistantMessageItem, {
+    msg: reloadedFailedMsg,
+    tokenUsageActive: false,
+    onOpenTokenUsage() {},
+  }));
+
+  const text = document.body.textContent || '';
+  assert.match(text, /构建后端服务/);
+  assert.match(text, /build\.sh/);
+  assert.match(text, /ERROR: maven compile failed/);
+  assert.doesNotMatch(text, /诊断引导/);
+  assert.doesNotMatch(text, /所属服务器:/);
+});
