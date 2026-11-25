@@ -75,5 +75,5 @@ pnpm build   # tsc -b && vite build，类型检查与生产构建
 
 ## 部署脚本工作台
 
-- 主侧栏“脚本”一级功能入口（`components/script/ServerScriptPage`）对齐 `TaskPage` 的纯白居中 920px 极简单栏与 `TopBar` / `TopBarAction` 规范，所有请求集中于 `services/serverScriptApi.ts`，支持部署端服务器胶囊分段切换、无边框平铺脚本列表（空态纯白留白不使用虚线框）、一键运行/停止，以及按需滑出的浅色等宽极简日志抽屉（复用公共 `Drawer` `minimal` 变体）通过 `ReadableStream` SSE 实时展示完整输出日志与历史运行回溯（兼容手动与 Agent 对话触发记录）。
-- 对话气泡中的 `ToolGroupBlock` 与 `ToolCall` 在 `script_run` / `script_run_trusted` 处于 `running` 态时自动展开并随流式增量滚动展示实时脚本输出日志，其他工具维持原有默认折叠行为。
+- 主侧栏“脚本”一级功能入口（`components/script/ServerScriptPage`）对齐 `TaskPage` 的纯白居中 920px 极简单栏与 `TopBar` / `TopBarAction` 规范，所有请求集中于 `services/serverScriptApi.ts`，支持部署端服务器胶囊分段切换、无边框平铺脚本列表（空态纯白留白不使用虚线框）、一键运行/停止，以及按需滑出的浅色等宽极简日志抽屉（复用公共 `Drawer` `minimal` 变体）通过 `ReadableStream` SSE 实时展示完整输出日志、历史运行回溯（兼容手动与 Agent 对话触发记录）与一键「分析报错 / AI 分析」跳转对话排查。
+- 对话气泡中的 `ToolGroupBlock` 与 `ScriptRunCard` 在 `script_run` / `script_run_trusted` 运行与历史回放时以专属极简终端卡片呈现，实时自动展开滚动并剥离附加给模型的内部诊断引导段，其他工具维持原有默认折叠行为。
