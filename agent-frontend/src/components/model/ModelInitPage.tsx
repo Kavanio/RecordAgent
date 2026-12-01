@@ -91,7 +91,7 @@ export const ModelInitPage: React.FC<ModelInitPageProps> = ({ vendors, onSuccess
       <div className={styles.contentCard}>
         <div className={styles.header}>
           <Bot className={styles.logoIcon} strokeWidth={1.5} />
-          <h1 className={styles.title}>配置 ButvanAgent</h1>
+          <h1 className={styles.title}>配置 RecordAgent</h1>
         </div>
 
         <form className={styles.form} onSubmit={handleSubmit}>

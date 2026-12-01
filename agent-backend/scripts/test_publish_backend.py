@@ -71,6 +71,33 @@ class PublisherTest(unittest.TestCase):
         self.assertFalse(self.publish(client, current=False)[1])
         self.assertEqual(client.objects, {})
 
+    def test_current_main_queries_main_branch_head(self):
+        from unittest import mock
+        import io
+        captured = {}
+
+        class FakeResponse(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        def fake_urlopen(req, timeout=None):
+            captured["url"] = req.full_url
+            captured["auth"] = req.get_header("Authorization")
+            return FakeResponse(json.dumps({"object": {"sha": "b" * 40}}).encode("utf-8"))
+
+        with mock.patch.dict(publisher.os.environ, {
+            "GITHUB_REPOSITORY": "Kavanio/RecordAgent",
+            "GITHUB_API_URL": "https://api.github.com",
+            "GH_TOKEN": "test-token",
+        }, clear=False), mock.patch.object(publisher, "urlopen", side_effect=fake_urlopen):
+            self.assertTrue(publisher.current_main("b" * 40))
+            self.assertFalse(publisher.current_main("c" * 40))
+        self.assertEqual(captured["url"], "https://api.github.com/repos/Kavanio/RecordAgent/git/ref/heads/main")
+        self.assertEqual(captured["auth"], "Bearer test-token")
+
 
 class UploadProgressTest(unittest.TestCase):
     def test_reports_on_percent_interval_and_clamps_retries(self):

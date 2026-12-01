@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-08-04T18:23:15.000Z",
-  "title": "Design System: ButvanAgent (Flat Tech Style)",
+  "title": "Design System: RecordAgent (Flat Tech Style)",
   "extensions": {
     "colorMeta": {
       "primary": { "role": "primary", "displayName": "Tech Royal Blue", "canonical": "#2563eb" },
@@ -35,7 +35,7 @@
   ],
   "narrative": {
     "northStar": "The Technical Minimalist Studio",
-    "overview": "ButvanAgent 采用一线科技大厂极简、平整、强对齐的视觉体系。系统彻底去除了重阴影与大圆角包覆，依赖精确的 1px 细线条描边与轻量小圆角 (4px-8px)。",
+    "overview": "RecordAgent 采用一线科技大厂极简、平整、强对齐的视觉体系。系统彻底去除了重阴影与大圆角包覆，依赖精确的 1px 细线条描边与轻量小圆角 (4px-8px)。",
     "keyCharacteristics": [
       "零阴影纯平设计：全局放弃 Drop Shadows 模糊阴影。",
       "精致小圆角：4px - 8px 紧凑圆角比例。",

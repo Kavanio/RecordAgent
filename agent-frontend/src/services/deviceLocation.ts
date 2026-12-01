@@ -46,7 +46,7 @@ function roundCoordinate(value: number): number {
 
 function locationError(code: number): DeviceLocationError {
   if (code === 1) {
-    return new DeviceLocationError('permission-denied', '定位权限未开启，请允许 Butvan Agent 使用位置。');
+    return new DeviceLocationError('permission-denied', '定位权限未开启，请允许 RecordAgent 使用位置。');
   }
   if (code === 2) {
     return new DeviceLocationError('unavailable', '暂时无法取得当前位置，请检查系统定位服务或手工填写。');

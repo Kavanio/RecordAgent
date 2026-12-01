@@ -35,8 +35,8 @@ public class SmtpEmailVerificationSender implements EmailVerificationSender {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(config.from());
         message.setTo(email);
-        message.setSubject("ButvanAgent 邮箱验证");
-        message.setText("你的 ButvanAgent 邮箱验证码是：" + verificationCode
+        message.setSubject("RecordAgent 邮箱验证");
+        message.setText("你的 RecordAgent 邮箱验证码是：" + verificationCode
                 + "\n\n验证码将在 10 分钟后失效。若不是你本人操作，请忽略此邮件。");
         buildMailSender(config).send(message);
     }

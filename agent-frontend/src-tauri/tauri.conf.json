@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "ButvanAgent",
+  "productName": "RecordAgent",
   "version": "0.6.0",
   "identifier": "com.butvan.agent",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Butvan Agent",
+        "title": "RecordAgent",
         "width": 1200,
         "height": 800,
         "center": true,

@@ -119,7 +119,7 @@ def ensure_public_downloads(client, bucket, prefix):
 
 
 def publish(client, bucket, prefix, commit, jar, is_current, transfer_config=None):
-    """只有当前 develop 提交可覆盖固定 JAR；分片上传完成后原子切换正文与校验头。"""
+    """只有当前 main 提交可覆盖固定 JAR；分片上传完成后原子切换正文与校验头。"""
     if not re.fullmatch(r"[a-f0-9]{40}", commit):
         raise ValueError("发布提交必须为完整 SHA")
     if not re.fullmatch(r"[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*", prefix):
@@ -143,13 +143,13 @@ def publish(client, bucket, prefix, commit, jar, is_current, transfer_config=Non
     return entry, True
 
 
-def current_develop(commit):
+def current_main(commit):
     """上传前读取权威分支，串行发布避免旧构建重跑覆盖新提交。"""
     repository = os.environ["GITHUB_REPOSITORY"]
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
         raise ValueError("仓库标识格式无效")
     api = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
-    request = Request(f"{api}/repos/{repository}/git/ref/heads/develop", headers={
+    request = Request(f"{api}/repos/{repository}/git/ref/heads/main", headers={
         "Authorization": "Bearer " + os.environ["GH_TOKEN"],
         "Accept": "application/vnd.github+json",
     })
@@ -193,7 +193,7 @@ def main():
     entry, promoted = publish(
         client, bucket, prefix, commit,
         backend / "server-network/target/server-network-0.0.1-SNAPSHOT.jar",
-        lambda: current_develop(commit),
+        lambda: current_main(commit),
         transfer_config=transfer_config)
     summary = (f"## 后端 JAR 发布结果\n- 提交：`{commit}`\n"
                f"- 固定地址：{endpoint.rstrip('/')}/{bucket}/{entry['key']}\n"

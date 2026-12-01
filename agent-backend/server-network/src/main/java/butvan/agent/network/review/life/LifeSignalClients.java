@@ -30,7 +30,7 @@ final class LifeSignalClients {
             CompletableFuture<HttpResponse<String>> pending = null;
             try {
                 var request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(3))
-                        .header("User-Agent", "ButvanAgent-ServerProbe/1.0").GET().build();
+                        .header("User-Agent", "RecordAgent-ServerProbe/1.0").GET().build();
                 pending = client.sendAsync(request, ignored -> boundedBody());
                 var response = pending.get(3, TimeUnit.SECONDS);
                 int code = response.statusCode();

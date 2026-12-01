@@ -49,10 +49,10 @@ Java 检测会把 `javaExe` 解析为可执行文件完整路径，并在本次�
 
 - Bucket 为 `recordagent`，对象键为 `backend/butvan-backend.jar`。流水线只上传这一个 JAR，不再上传启动器 ZIP、版本清单、校验文本或文档；既有历史对象由管理员按需清理，不自动批量删除。
 - 提交号与 SHA-256 保存在同一 JAR 对象的 `commit`、`sha256` 元数据中，通过 `x-amz-meta-commit`、`x-amz-meta-sha256` 响应头读取；没有额外文件。Windows 在同一次 GET 中取得元数据与正文，检查实际大小、哈希和可执行 JAR 结构后才停止旧服务。
-- 一次对象 PUT 完成后才切换固定地址；失败时原对象保留。流水线串行发布，写入前检查提交仍是 `develop` 最新提交，旧提交重跑不覆盖现有 JAR。
+- 一次对象 PUT 完成后才切换固定地址；失败时原对象保留。流水线串行发布，写入前检查提交仍是 `main` 最新提交，旧提交重跑不覆盖现有 JAR。
 - 仅 `recordagent/backend/*` 允许匿名 `s3:GetObject`，不增加匿名列目录或写入权限，其余范围保持原策略。Windows 不保存 MinIO 凭据。
 - GitHub Secrets 继续使用 `MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`。上传身份需要目标对象的 `s3:PutObject`，以及 Bucket 的 `s3:GetBucketPolicy`、`s3:PutBucketPolicy`，用于合并已授权的发布前缀只读策略。
-- `develop` 后端源码、Maven、发布脚本或工作流变化触发构建与上传，也允许在 `develop` 手动触发。BAT 与文档变化不再触发 JAR 发布。流水线不部署 Windows、不构建桌面安装包、不运行 CI 测试。
+- `main` 后端源码、Maven、发布脚本或工作流变化触发构建与上传，也允许在 `main` 手动触发。BAT 与文档变化不再触发 JAR 发布。流水线不部署 Windows、不构建桌面安装包、不运行 CI 测试。
 
 ## 从 Docker 或旧版启动器迁移
 

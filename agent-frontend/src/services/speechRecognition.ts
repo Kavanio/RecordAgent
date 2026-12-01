@@ -62,7 +62,7 @@ export const requestMicrophoneAccess = async (): Promise<void> => {
     stream.getTracks().forEach((track) => track.stop());
   } catch (error) {
     if (error instanceof DOMException && ['NotAllowedError', 'SecurityError'].includes(error.name)) {
-      throw new Error('麦克风权限未开启，请在系统设置中允许 ButvanAgent 使用麦克风。');
+      throw new Error('麦克风权限未开启，请在系统设置中允许 RecordAgent 使用麦克风。');
     }
     if (error instanceof DOMException && error.name === 'NotFoundError') {
       throw new Error('未检测到可用麦克风。');

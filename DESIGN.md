@@ -1,5 +1,5 @@
 ---
-name: ButvanAgent Design System
+name: RecordAgent Design System
 description: 零阴影、小圆角的大厂简约技术规范桌面端 Agent 设计系统
 colors:
   primary: "#2563eb"
@@ -57,13 +57,13 @@ components:
     padding: "12px 16px"
 ---
 
-# Design System: ButvanAgent
+# Design System: RecordAgent
 
 ## Overview
 
 **Creative North Star: "The Technical Minimalist Studio" (大厂简约技术工坊)**
 
-ButvanAgent 采用一线科技大厂（如 Vercel, Linear, Google Technical Style）倡导的极简、平整、强对齐视觉体系。整个系统完全去除了重阴影与大圆角胶囊包覆，转而依赖精确的 1px 细线条描边 (`1px solid #e2e8f0` / `#cbd5e1`)、严谨的色彩对比以及轻量的小圆角 (`4px - 8px`)。
+RecordAgent 采用一线科技大厂（如 Vercel, Linear, Google Technical Style）倡导的极简、平整、强对齐视觉体系。整个系统完全去除了重阴影与大圆角胶囊包覆，转而依赖精确的 1px 细线条描边 (`1px solid #e2e8f0` / `#cbd5e1`)、严谨的色彩对比以及轻量的小圆角 (`4px - 8px`)。
 
 界面无冗余修饰，保持高度清爽与专业工程师质感，确保用户的注意力专注于 Agent 的代码逻辑输出与高效协作。
 
