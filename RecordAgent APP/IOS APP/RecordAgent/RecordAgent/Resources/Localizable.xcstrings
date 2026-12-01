@@ -631,13 +631,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Message ButvanAgent…"
+            "value" : "Message RecordAgent…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "向 ButvanAgent 提问…"
+            "value" : "向 RecordAgent 提问…"
           }
         }
       }
