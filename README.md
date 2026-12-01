@@ -12,20 +12,25 @@
     ·
     <a href="#快速开始">中文快速开始</a>
     ·
+    <a href="#界面与跨端实机预览">Screenshots / 界面预览</a>
+    ·
     <a href="#架构与设计取舍">架构与安全边界</a>
     ·
     <a href="CHANGELOG.md">Changelog</a>
   </p>
   <p>
-    <sub>React 19 · Tauri 2 · Spring Boot 3.4 · AgentScope Java 2.0 · SQLite</sub>
+    <sub>React 19 · Tauri 2 · Spring Boot 3.4 · AgentScope Java 2.0 · SwiftUI · SQLite</sub>
   </p>
 </div>
 
-<!-- 放入主窗口截图 docs/assets/workbench-overview.png 后，取消下方注释即可在首屏展示：
 <p align="center">
-  <img src="docs/assets/workbench-overview.png" width="960" alt="RecordAgent main window: local-first chat with batch HITL tool approval card and personal context workspaces" />
+  <img src="docs/assets/workbench-overview.png" width="960" alt="RecordAgent desktop workbench: permission mode, Jev tool router, multi-model switcher, and unified personal context" />
+  <br />
+  <sub>
+    <strong>Desktop Workbench</strong> — Permission mode (<code>请求批准</code>), lazy capability router (<code>Jev</code>), multi-vendor model switcher, Feishu read-only history, and local daily context in one window.<br />
+    桌面端主窗口：左侧整合工作区与飞书/桌面会话，中部汇聚今日待办、收支、资料与学习上下文，底部悬浮胶囊常驻「请求批准」权限模式、Jev 路由与多模型切换。
+  </sub>
 </p>
--->
 
 > **Status / 当前状态（`v0.6.0`，见 [`VERSION`](VERSION) 与 [`CHANGELOG.md`](CHANGELOG.md)）**：项目仍在快速迭代，适合本地日常自用、二次开发与 Agent 架构交流，**暂不宣称为完成的通用生产级平台**。  
 > *Actively evolving personal workbench — built for local daily use, tinkering, and architectural exploration, not pitched as a finished enterprise agent platform.*
@@ -41,6 +46,7 @@ Instead of giving an LLM unrestricted shell access or dumping your entire worksp
 - **Batch HITL Approval for Risky Tool Calls**: Tools are classified into `ALLOW`, `ASK`, and `DENY` (customizable via `~/.butvan-agent/permissions.yaml`). File writes, shell commands, desktop automation, and state-mutating actions pause the run and surface as a **single atomic approval card** bound to the original `runId` — approve or reject per item or in bulk, recoverable across UI refreshes without replaying side effects.
 - **Strict Schema & Context Budgeting**: Only lightweight meta-tools stay resident; capability-group schemas load lazily per turn. Personal profile and recalled memories are injected ephemerally right before each model call under a hard token budget (850 tokens default) without polluting session transcripts.
 - **Local-First Storage & Embedded Runtime**: API keys (Gemini, OpenAI, Anthropic, DeepSeek, DashScope, Ollama, or custom OpenAI/Anthropic-compatible endpoints), SQLite data, and file assets stay locally under `~/.butvan-agent/`. Extending from this same permission boundary, the app includes controlled personal workspaces for **Calendar, Finance, Notes, Study tracking, Scheduled Tasks, and Server Scripts**.
+- **Native SwiftUI iOS Companion**: Connect directly to your desktop or self-hosted backend via Bearer Token (`BUTVAN_API_TOKEN`) to continue conversations, inspect context/token usage, and invoke host-gated tools remotely without third-party cloud sync (see [Screenshots](#界面与跨端实机预览)).
 
 ### Get Started (English)
 
@@ -107,6 +113,7 @@ pnpm --dir agent-frontend tauri dev
 ## 目录
 
 - [核心定位与安全边界](#核心定位与安全边界)
+- [界面与跨端实机预览](#界面与跨端实机预览)
 - [能力概览](#能力概览)
 - [架构与设计取舍](#架构与设计取舍)
 - [技术栈](#技术栈)
@@ -129,6 +136,36 @@ RecordAgent 的主线不是堆砌功能页面，而是把 **本地 Agent 执行�
 - **个人工作区即受控上下文**：日历、财务、资料、学习、任务、服务器脚本不是孤立应用，而是挂载在同一套权限审批与稳定 ID 边界下的业务 Tool 与本地数据源。
 
 仓库同时包含配套原生 SwiftUI 移动端（`RecordAgent APP/IOS APP/RecordAgent/`），通过服务器地址 + Bearer Token 直连同一套 `agent-backend/` 单用户后端；原独立多用户后端（`RecordAgent APP/IOS APP/backend/`）已暂停归档，不再作为依赖。
+
+## 界面与跨端实机预览
+
+### 1. 桌面工作台首屏（如顶部主图所示）
+
+首屏把高频安全控制与个人日常状态收敛在同一视窗，避免在多套孤立工具间来回切换：
+
+- **底部悬浮胶囊输入栏**：左侧一键切换当前会话的权限模式（如 `请求批准` 模式下，写文件、跑命令、桌面交互与业务写入均触发单卡批量人工审批）与 `Jev` 能力组路由开关；右侧支持多厂商模型（如图中 `qwen3.7-plus`）零感切换与本地语音输入。
+- **顶部实时状态栏**：按模块独立拉取日期、今日待办完成度、收支状态与实时天气；任一外部数据源不可用（如图中收支未开启或外部接口超时）均局部独立降级，绝不阻塞聊天主流程。
+- **左侧分层导航**：上方为日历、财务、资料、档案、记录、任务、状态等本地工作区入口；下方将绑定代码目录的「项目会话」、只读隔离的「飞书对话」历史与日常「客户端对话」清晰分开。
+- **中部今日上下文看板**：新对话默认呈现今日待办、花销流水、资料积累与专注学习摘要，先看清今日全局状态，再决定交给 Agent 推进哪件事。
+
+### 2. 原生 iOS 客户端直连协同
+
+<table>
+  <tr>
+    <td width="290" align="center">
+      <img src="docs/assets/ios-companion-remote.png" width="260" alt="RecordAgent native SwiftUI iOS app invoking host desktop screenshot over self-hosted backend" />
+    </td>
+    <td valign="top">
+      <p><strong>同一单用户后端，跨端共享上下文与宿主能力（SwiftUI）</strong></p>
+      <ul>
+        <li><strong>直连无第三方云中转</strong>：iOS 端通过服务器地址 + <code>BUTVAN_API_TOKEN</code> 直连桌面端或自建远程 <code>agent-backend</code>，共用同一套 SQLite 业务数据与会话目录册。</li>
+        <li><strong>受控调用宿主机工具</strong>：如图中在手机端发送「我要看一下当前我的电脑桌面」，后端经宿主机启用开关与权限边界核验后执行截屏，归档至本地档案库并通过稳定 <code>replyImages</code> 文件 ID 鉴权回传手机端预览。</li>
+        <li><strong>透明的上下文水位与韧性降级</strong>：顶栏实时显示当前上下文窗口占用（<code>3.4k/128k · 3%</code>）与单轮精确 Token 账单（<code>10,001 tokens</code>）；当外部 <code>Jev</code> 预测服务暂不可用时，自动无感回退至本地工具路由并明确提示，不中断任务执行。</li>
+        <li><strong>五大原生入口</strong>：底部常驻「首页、日历、对话、工作台、我的」，切换页面保留流式对话状态。</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 ## 能力概览
 
