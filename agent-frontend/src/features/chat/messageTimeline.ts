@@ -33,6 +33,10 @@ const TOOL_ACTION_LABELS: Record<string, string> = {
   session_list: '列举会话',
   session_history: '读取历史对话',
   session_search: '搜索历史对话',
+  script_list: '查找部署脚本',
+  script_run_logs: '读取脚本运行日志',
+  script_run: '运行部署脚本',
+  script_run_trusted: '运行部署脚本',
 };
 
 const TOOL_PREFIX_LABELS: Array<[string, string]> = [
@@ -41,6 +45,7 @@ const TOOL_PREFIX_LABELS: Array<[string, string]> = [
   ['finance_', '查询财务'],
   ['record_', '操作资料'],
   ['desktop_', '桌面操作'],
+  ['script_', '运行部署脚本'],
 ];
 
 /** 将底层工具名映射为面向用户的中文动作短语。 */

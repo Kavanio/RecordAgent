@@ -196,3 +196,9 @@
 
 - `desktop/` 封装基于 `agent-desktop` CLI 的后端宿主机桌面观察与交互能力，配置保存于 `~/.butvan-agent/config.json` 的 `desktopControl` 节点（`enabled` 默认关闭，可选 `cliPath`），经 `GET/PUT /agent/desktop-control`、`GET /agent/desktop-control/check` 与 `POST /agent/desktop-control/request-permission` 提供双端设置、有界环境检测及 macOS 系统授权引导；修改配置保留其他所有 `config.json` 节点并立即生效。
 - 所有 `desktop_*` 工具归入延迟加载的 `desktop` 能力组，按聊天 `sessionId` 隔离 `--session` 命名空间，执行前实时核验开关状态；只读观察工具（`desktop_status/apps/snapshot/find/inspect/wait/guide`）自动放行，写操作工具（`desktop_action/input/window`）强制人工审批并串行互斥，`desktop_action` 与 `set-value/clear` 默认无头语义交互，物理键盘输入（`desktop_input` 的 `press` 与 `type`）默认启用 `--headed` 焦点投递（除非显式传 `headed=false`）；`desktop_window(action="open-url")` 仅允许打开经校验的 `http/https` 网址，且 `desktop_input(mode="type")` 对纯根域名 URL 自动追加末尾斜杠与空格以抑制浏览器地址栏历史子路径自动补全；文本经 stdin 传递且禁止暴露强杀或危险绕过参数。
+
+## 部署端服务器与可执行脚本
+
+- `script/` 承载当前后端宿主机上的部署服务器档案、可执行脚本（`.bat/.cmd/.ps1/.sh/.bash/.zsh`）管理、进程流式执行及历史运行日志查询，统一原子持久化于 `AgentStorageProperties.serverScriptsDirectory`（`~/.butvan-agent/server-scripts/`：`config.json` 保存服务器与脚本清单，`runs/index.json` 保存最近 100 条记录摘要，`runs/<runId>.log` 保存单次最多 2 MiB 输出日志），不改动 SQLite 表结构，Agent 恢复出厂设置时受保护保留，后端重启自动收尾遗留 `RUNNING` 记录。
+- `ServerScriptRunner` 通过参数化 `ProcessBuilder` 直接调用解释器（Windows `.bat/.cmd` 用 `cmd.exe /d /c`，`.ps1` 用 `powershell.exe -File`，Unix 用 `sh/bash/zsh`），启动后立即关闭 `stdin` 防止交互式 `pause` 挂起，输出按字节逐行执行严格 UTF-8 优先与 GB18030 自动回退解码，取消或超时递归终止整个子进程树；同一 `scriptId` 同时最多允许一个活动运行实例。
+- Agent 工具归入延迟加载的 `scripts` 能力组：`script_list` 与 `script_run_logs`（只读自动放行）分别用于检索已配置脚本和读取历史运行记录与受控长度控制台日志（覆盖工作台手动执行与对话触发记录）；`script_run_trusted`（加入 `SAFE_TOOLS`）仅允许执行服务端配置中显式勾选 `allowDirectAgentExecution=true` 的受信任脚本，未勾选脚本调用时由服务端强制拒绝并引导改用受会话权限管控的 `script_run`；执行期间通过 AgentScope `ToolEmitter` 实时向对话流推送行增量，并与 `/agent/server-scripts/runs/{runId}/stream` 工作台 SSE 共享同一实时日志缓冲与停止控制；脚本运行失败或日志检测到报错信号时，自动向模型附带结构化诊断引导（报错定位、原因分析与可执行修改建议）。

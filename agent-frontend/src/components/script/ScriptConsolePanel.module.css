@@ -1,0 +1,301 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0 28px 28px;
+  gap: 16px;
+}
+
+.statusBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.statusMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 12px;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pillDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pillRunning {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.pillSuccess {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.pillDanger {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.pillWarn {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.pillMuted {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.exitCode {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.mutedMeta {
+  color: #8b8e93;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.iconBtn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.logSurface {
+  flex: 1;
+  min-height: 280px;
+  max-height: 52vh;
+  overflow-y: auto;
+  border: 1px solid #e6e8ec;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 12px 0;
+  user-select: text;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 24px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #8b8e93;
+}
+
+.logPre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.logRow {
+  display: flex;
+  align-items: flex-start;
+  padding: 0 14px;
+}
+
+.logRow:hover {
+  background: rgba(15, 23, 42, 0.025);
+}
+
+.lineNo {
+  width: 34px;
+  flex-shrink: 0;
+  padding-right: 12px;
+  text-align: right;
+  color: #b0b7c3;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.lineText {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.lineDefault {
+  color: #1e293b;
+}
+
+.lineMeta {
+  color: #3b82f6;
+}
+
+.lineSuccess {
+  color: #059669;
+}
+
+.lineWarn {
+  color: #b45309;
+}
+
+.lineError {
+  color: #dc2626;
+}
+
+.historyBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding-top: 6px;
+}
+
+.historyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.historyLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.historyCount {
+  font-size: 12px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.historyEmpty {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  max-height: 184px;
+  overflow-y: auto;
+}
+
+.historyItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font-size: 12.5px;
+  color: #475569;
+  transition: background-color 120ms ease;
+}
+
+.historyItem:hover {
+  background: #f5f6f7;
+}
+
+.historyItemActive {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dotSuccess {
+  background: #10b981;
+}
+
+.dotDanger {
+  background: #ef4444;
+}
+
+.dotWarn {
+  background: #f59e0b;
+}
+
+.dotMuted {
+  background: #94a3b8;
+}
+
+.dotRunning {
+  background: #2563eb;
+}
+
+.historyName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1e293b;
+}
+
+.historyTag {
+  font-size: 11px;
+  color: #64748b;
+  background: #f2f3f4;
+  padding: 1px 7px;
+  border-radius: 9999px;
+}
+
+.historyTime {
+  font-size: 12px;
+  color: #8b8e93;
+  font-variant-numeric: tabular-nums;
+}
+
+.historyDuration {
+  width: 52px;
+  text-align: right;
+  font-size: 12px;
+  color: #8b8e93;
+  font-variant-numeric: tabular-nums;
+}

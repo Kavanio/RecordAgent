@@ -60,6 +60,9 @@ public class AgentStorageProperties {
     /** 对话档案素材本地分类归档目录，重置时受保护保留。 */
     private final Path materialsDirectory;
 
+    /** 部署端服务器与可执行脚本配置及运行日志目录，重置时受保护保留。 */
+    private final Path serverScriptsDirectory;
+
     public AgentStorageProperties() {
         this(Paths.get(System.getProperty("user.home"), ".butvan-agent"));
     }
@@ -85,6 +88,7 @@ public class AgentStorageProperties {
         dailyContextDirectory = this.rootDirectory.resolve("daily-context");
         iosPushFile = this.rootDirectory.resolve("ios-push.json");
         materialsDirectory = this.rootDirectory.resolve("materials");
+        serverScriptsDirectory = this.rootDirectory.resolve("server-scripts");
 
         // 应用启动的时候创建本项目明确拥有的目录
         createDirectories(sessionCatalogFile.getParent());
@@ -96,6 +100,7 @@ public class AgentStorageProperties {
         createDirectories(workspaceDirectory);
         createDirectories(dailyContextDirectory);
         createDirectories(materialsDirectory);
+        createDirectories(serverScriptsDirectory);
     }
 
     /**

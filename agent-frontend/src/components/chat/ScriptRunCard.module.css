@@ -1,0 +1,421 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid #e6e8ec;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+  transition: border-color 180ms ease;
+}
+
+.cardRunning {
+  border-color: #cbdcf7;
+}
+
+.cardFailed {
+  border-color: #f3d0d4;
+}
+
+.cardDone:hover {
+  border-color: #d5dbe3;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px 10px 14px;
+  background: #fafbfc;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 140ms ease;
+}
+
+.header:hover {
+  background: #f5f7fa;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.statusOrb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.orbRunning {
+  background: #e0edff;
+  color: #2563eb;
+}
+
+.orbDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2563eb;
+  animation: orbPulse 1.4s ease-in-out infinite;
+}
+
+.orbSuccess {
+  background: #e6f7ef;
+  color: #059669;
+}
+
+.orbFailed {
+  background: #feecef;
+  color: #dc2626;
+}
+
+.orbCancelled {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fileChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #eff2f6;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #64748b;
+  max-width: 180px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.fileChip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.metaText {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.stateBadge {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.badgeRunning {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.badgeSuccess {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.badgeFailed {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.badgeMuted {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.iconBtn:hover:not(:disabled) {
+  background: #e9eef4;
+  color: #334155;
+}
+
+.copiedIcon {
+  color: #059669;
+}
+
+.chevron {
+  transition: transform 180ms ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.progressTrack {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  background: #eff4fb;
+  overflow: hidden;
+}
+
+.progressDeterminate {
+  height: 100%;
+  background: linear-gradient(90deg, #60a5fa, #2563eb);
+  transition: width 260ms ease;
+}
+
+.progressIndeterminate {
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, #3b82f6, transparent);
+  animation: progressSweep 1.5s ease-in-out infinite;
+}
+
+.collapsedPreview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 14px;
+  border: 0;
+  border-top: 1px solid #f1f3f6;
+  background: #ffffff;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: #64748b;
+  transition: background-color 120ms ease;
+}
+
+.collapsedPreview:hover {
+  background: #f8fafc;
+}
+
+.previewLine {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.previewCount {
+  color: #94a3b8;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #eef1f5;
+}
+
+.logViewport {
+  max-height: 260px;
+  overflow-y: auto;
+  background: #f8fafc;
+  padding: 10px 0;
+  user-select: text;
+}
+
+.logViewportExpanded {
+  max-height: 540px;
+}
+
+.emptyLog {
+  padding: 16px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.logPre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.68;
+}
+
+.logRow {
+  display: flex;
+  align-items: flex-start;
+  padding: 1px 14px 1px 10px;
+  border-left: 2px solid transparent;
+}
+
+.logRow:hover {
+  background: rgba(15, 23, 42, 0.024);
+}
+
+.lineNo {
+  width: 28px;
+  flex-shrink: 0;
+  padding-right: 10px;
+  text-align: right;
+  font-size: 11px;
+  color: #c0c7d1;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.lineText {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rowDefault {
+  color: #334155;
+}
+
+.rowStep {
+  color: #1e3a8a;
+  font-weight: 500;
+  border-left-color: #93c5fd;
+  background: rgba(59, 130, 246, 0.035);
+}
+
+.rowWarn {
+  color: #b45309;
+  border-left-color: #fbbf24;
+  background: rgba(245, 158, 11, 0.06);
+}
+
+.rowError {
+  color: #b91c1c;
+  border-left-color: #f87171;
+  background: rgba(239, 68, 68, 0.06);
+}
+
+.rowSuccess {
+  color: #047857;
+  font-weight: 500;
+  border-left-color: #34d399;
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 13px;
+  margin-left: 4px;
+  vertical-align: -2px;
+  background: #2563eb;
+  animation: cursorBlink 1s steps(1) infinite;
+}
+
+.footerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  border-top: 1px solid #eef1f5;
+  background: #ffffff;
+}
+
+.footerInfo {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #94a3b8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expandBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  color: #64748b;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.expandBtn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+@keyframes orbPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.75);
+    opacity: 0.45;
+  }
+}
+
+@keyframes progressSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+@keyframes cursorBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbDot,
+  .progressIndeterminate,
+  .cursor {
+    animation: none;
+  }
+}

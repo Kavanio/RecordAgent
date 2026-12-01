@@ -47,7 +47,10 @@ public class AgentSecurity {
             "desktop_find",
             "desktop_inspect",
             "desktop_wait",
-            "desktop_guide"
+            "desktop_guide",
+            "script_list",
+            "script_run_logs",
+            "script_run_trusted"
     );
 
     /** 自动批准编辑模式额外允许的工作区编辑与常规智能体协作工具。 */
