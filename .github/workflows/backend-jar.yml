@@ -2,7 +2,7 @@ name: Publish Backend JAR
 
 on:
   push:
-    branches: [develop]
+    branches: [main]
     paths:
       - 'agent-backend/**/pom.xml'
       - 'agent-backend/**/src/**'
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: backend-jar-develop
+  group: backend-jar-main
   cancel-in-progress: false
 
 env:
@@ -29,7 +29,7 @@ env:
 jobs:
   publish:
     name: 构建 Java 21 JAR 并发布 MinIO
-    if: github.ref == 'refs/heads/develop'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
