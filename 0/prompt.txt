@@ -1,0 +1,24 @@
+Hi KaVan,
+
+here's the full teardown. One correction first: I went through it properly, and you do have a "why" section and a feature overview near the top. I was too quick there. The Quick Start is real too, it's just a long way down.
+
+1. The project has two names. The repo is RecordAgent, but the README, the icon and the app all say ButvanAgent. Someone who hears about one won't find the other. Pick one and use it everywhere.
+
+2. There's no screenshot of the app. For a desktop workbench with chat, approvals, calendar and finance, one picture of the main window does more than the whole feature list. Right now the only image is the icon.
+
+3. The README is Chinese only, while the repo topics are English. That's fine for Chinese developers, but it means the English-speaking communities I mentioned can't read it yet. A short English section at the top would open that door. I'd hold off on r/LocalLLaMA and HN until it's there.
+
+4. Quick Start sits around line 115, after the table of contents, the problem essay, the capabilities, the architecture and the tech stack. It also asks people to start the backend and the desktop app separately. If you publish installers, a download link right under the title is the fastest way in.
+
+5. It tries to be many things at once: dev agent, calendar, finance, documents, learning. A new visitor needs one lead use case. The permission approval for risky tool calls, local-first, is the most distinctive part.
+
+6. The default branch is develop. Visitors land on in-progress work, and some links and badges can point to the wrong place.
+
+The honest "not production-grade yet" note is good. Keep it, it builds trust.
+
+That's the teardown. If you'd like help getting it in front of the right people once it's ready, I have a few packages. Want me to send them?
+
+Richard
+
+
+这是别人给我的项目提的意见，我觉得可以采纳
