@@ -16,12 +16,12 @@
     }
   ],
   "redaction": {
-    "replacements": 9,
+    "replacements": 11,
     "layers": {
       "betterleaks": 0,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 7,
+      "credential_value": 9,
       "credentialed_uri": 0,
       "entropy": 2,
       "key_context": 0,
