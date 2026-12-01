@@ -151,7 +151,7 @@ if [ "$EXT" = ".exe" ]; then
 else
   cat > "$LAUNCHER" <<'EOF'
 #!/usr/bin/env sh
-# ButvanAgent 后端 sidecar 启动器（由 package-sidecar.sh 生成，勿手改）
+# RecordAgent 后端 sidecar 启动器（由 package-sidecar.sh 生成，勿手改）
 BASE_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
 JAR=""

@@ -105,7 +105,7 @@ export function mapTranscriptToChatMessage(
     id: dto.id,
     turnId: dto.turnId,
     role: isUser ? 'user' : 'assistant',
-    modelName: isUser ? undefined : 'ButvanAgent',
+    modelName: isUser ? undefined : 'RecordAgent',
     content: dto.content || '',
     images,
     reasoning: dto.thinking || undefined,

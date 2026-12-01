@@ -380,7 +380,7 @@ export const MainLayout: React.FC<{
             id: assistantMessageId,
             turnId: pending.turnId,
             role: 'assistant',
-            modelName: 'ButvanAgent',
+            modelName: 'RecordAgent',
             content: pending.partialContent || '',
             createdAt: new Date(pending.startedAt).getTime() || Date.now(),
             startTime: new Date(pending.startedAt).getTime() || Date.now(),
@@ -621,7 +621,7 @@ export const MainLayout: React.FC<{
     const assistantMsg: ChatMessage = {
       id: assistantMsgId,
       role: 'assistant',
-      modelName: 'ButvanAgent',
+      modelName: 'RecordAgent',
       content: '',
       createdAt: startTime,
       startTime: startTime,
@@ -1045,7 +1045,7 @@ const PrimaryApp: React.FC = () => {
 
   if (loading) {
     return hasBootSplash ? null : (
-      <div className="bootScreen"><LoadingTree size="large" label="正在启动 ButvanAgent…" /></div>
+      <div className="bootScreen"><LoadingTree size="large" label="正在启动 RecordAgent…" /></div>
     );
   }
 

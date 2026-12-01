@@ -101,5 +101,5 @@ public class TaskMailService {
         }
     }
     /** 仅在用户主动点击时向绑定邮箱发送无业务数据的测试内容。 */
-    public Outcome test() { return send(recipient(), java.util.UUID.randomUUID().toString(), "ButvanAgent 测试邮件", "邮件通知配置测试。此邮件不包含业务数据。", ""); }
+    public Outcome test() { return send(recipient(), java.util.UUID.randomUUID().toString(), "RecordAgent 测试邮件", "邮件通知配置测试。此邮件不包含业务数据。", ""); }
 }

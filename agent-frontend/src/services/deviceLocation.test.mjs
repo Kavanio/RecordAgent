@@ -24,7 +24,7 @@ test('用户拒绝定位时返回可恢复的中文提示', async () => {
   await assert.rejects(detectCurrentCoordinates(geolocation), (error) => {
     assert.ok(error instanceof DeviceLocationError);
     assert.equal(error.reason, 'permission-denied');
-    assert.match(error.message, /允许 Butvan Agent 使用位置/);
+    assert.match(error.message, /允许 RecordAgent 使用位置/);
     return true;
   });
 });

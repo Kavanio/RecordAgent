@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# ButvanAgent 一键打包脚本
+# RecordAgent 一键打包脚本
 # 运行后产出桌面端最终安装包（macOS: .app/.dmg；Linux: AppImage/.deb；Windows: .msi/.exe）
 #
 # 用法:

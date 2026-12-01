@@ -1,6 +1,6 @@
 > 当前默认发布已切换为 MinIO JAR + Windows 原生运行，见 [WINDOWS.md](WINDOWS.md)。本文保留作 Docker 备用方案；下述 ACR 工作流现归档于 `.github/workflow-archive/backend-image.yml.disabled`，不会自动构建或推送镜像。
 
-# ButvanAgent 后端容器部署
+# RecordAgent 后端容器部署
 
 ## 本地构建
 

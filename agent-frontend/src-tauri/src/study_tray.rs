@@ -69,7 +69,7 @@ pub fn sync_study_tray(
 fn update_study_menu(app: &tauri::AppHandle, has_active_study: bool) -> Result<(), String> {
     use tauri::menu::{Menu, MenuItem};
 
-    let show = MenuItem::with_id(app, "task-show", "打开 ButvanAgent", true, None::<&str>)
+    let show = MenuItem::with_id(app, "task-show", "打开 RecordAgent", true, None::<&str>)
         .map_err(|error| error.to_string())?;
     let quit = MenuItem::with_id(app, "task-quit", "退出（停止所有任务）", true, None::<&str>)
         .map_err(|error| error.to_string())?;

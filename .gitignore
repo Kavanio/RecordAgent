@@ -1,8 +1,9 @@
 # macOS
 .DS_Store
 
-# 文档全量忽略不入库
-docs/
+# 文档默认忽略不入库（显式跟踪的契约文档与 README 公开静态资源除外）
+docs/*
+!docs/assets/
 
 # 运行态与环境配置（防泄露与本地状态隔离）
 .env
