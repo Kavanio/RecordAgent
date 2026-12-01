@@ -1,7 +1,7 @@
-# PROJECT.md - ButvanAgent 项目规格说明书
+# PROJECT.md - RecordAgent 项目规格说明书
 
 ## 1. 项目基本信息
-- **项目名称**: ButvanAgent
+- **项目名称**: RecordAgent
 - **项目定位**: 桌面级 Agent 智能体应用（面向开发者、程序员与 AI 深度使用者，专注代码协作、项目管理、任务自动化与桌面操控）。
 - **技术栈**: React 19 + TypeScript + Vite + Tauri (桌面壳层) + Spring Boot + AgentScope Java (后端引擎)。
 

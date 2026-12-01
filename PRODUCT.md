@@ -28,7 +28,7 @@ React 19, TypeScript, Vite, CSS Modules, Tauri (Desktop Shell), Spring Boot + Ag
 - 本地密钥存储于 `~/.butvan-agent/config.json`，不泄露至代码仓库。
 
 ## Brand Commitments
-- 名称：ButvanAgent
+- 名称：RecordAgent
 - 视觉风格：极简 Codex 经典冰蓝灰侧边栏 + 悬浮 Capsule 输入胶囊 + 清澈的圆角卡片布局。
 
 ## Evidence on Hand
