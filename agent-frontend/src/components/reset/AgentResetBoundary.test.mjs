@@ -155,7 +155,7 @@ test('初始重置状态尚未返回时显示启动加载动画，不闪现恢�
   const React = getReact();
   const { AgentResetBoundary } = await loadModule('/src/components/reset/AgentResetBoundary.tsx');
   view = await mount(React.createElement(AgentResetBoundary, null, React.createElement('p', null, '业务应用哨兵')));
-  assert.match(view.text(), /正在启动 ButvanAgent/);
+  assert.match(view.text(), /正在启动 RecordAgent/);
   assert.doesNotMatch(view.text(), /Agent 恢复出厂设置/);
   assert.doesNotMatch(view.text(), /Hindsight 尚未接入/);
   assert.doesNotMatch(view.text(), /业务应用哨兵/);

@@ -85,7 +85,7 @@ export function AgentResetBoundary({ children }: { children: ReactNode }) {
   if (checkingInitial) {
     return hasBootSplash ? null : (
       <div className="bootScreen" data-tauri-drag-region>
-        <LoadingTree size="large" label="正在启动 ButvanAgent…" />
+        <LoadingTree size="large" label="正在启动 RecordAgent…" />
       </div>
     );
   }

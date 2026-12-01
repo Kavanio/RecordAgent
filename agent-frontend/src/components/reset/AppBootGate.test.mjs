@@ -57,7 +57,7 @@ test('首帧立即展示连续的大树启动动画，跨越连接初始化、�
   // 阶段 1：等待后端端口期间立即有动画，无白屏，也不闪现重置界面
   const initialSvg = view.query('svg');
   assert.ok(initialSvg);
-  assert.match(view.text(), /正在启动 ButvanAgent/);
+  assert.match(view.text(), /正在启动 RecordAgent/);
   assert.doesNotMatch(view.text(), /Agent 恢复出厂设置/);
   assert.doesNotMatch(view.text(), /主界面已就绪/);
 
@@ -104,7 +104,7 @@ test('当重置屏障进入错误或阻塞态时，启动遮罩立即让位显�
     ),
   );
 
-  assert.match(view.text(), /正在启动 ButvanAgent/);
+  assert.match(view.text(), /正在启动 RecordAgent/);
   await act(async () => {
     resetGate.resolve({ ok: false, status: 503 });
   });

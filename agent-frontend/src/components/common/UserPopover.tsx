@@ -28,9 +28,9 @@ export const UserPopover: React.FC<UserPopoverProps> = ({
       <div className={styles.popoverCard}>
         {/* Header Profile Info */}
         <div className={styles.header}>
-          <div className={styles.avatar}>BA</div>
+          <div className={styles.avatar}>RA</div>
           <div className={styles.userInfo}>
-            <span className={styles.userName}>ButvanAgent</span>
+            <span className={styles.userName}>RecordAgent</span>
             <span className={styles.userPlan}>免费社区版</span>
           </div>
         </div>

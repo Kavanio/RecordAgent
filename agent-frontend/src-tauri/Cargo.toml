@@ -1,7 +1,7 @@
 [package]
 name = "RecordAgent"
 version = "0.1.0"
-description = "Butvan Agent Desktop Application"
+description = "RecordAgent Desktop Application"
 authors = ["butvan"]
 license = ""
 repository = ""

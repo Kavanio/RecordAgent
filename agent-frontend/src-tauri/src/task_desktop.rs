@@ -166,7 +166,7 @@ pub fn send_task_notification(app: tauri::AppHandle, title: String, body: String
             settings = task_notification_status();
         }
         if !settings.authorized || !settings.alert_enabled {
-            return Err("请在系统设置 → 通知 → ButvanAgent 开启通知横幅".into());
+            return Err("请在系统设置 → 通知 → RecordAgent 开启通知横幅".into());
         }
         let mut notification = mac_usernotifications::Notification::new().title(title).message(body);
         if sound { notification = notification.default_sound(); }
@@ -215,10 +215,10 @@ pub fn setup(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         Err(e) => { log::warn!("后台偏好读取失败：{}", e); false }
     };
     app.manage(TaskDesktopState { background: AtomicBool::new(background) });
-    let show = tauri::menu::MenuItem::with_id(app, "task-show", "打开 ButvanAgent", true, None::<&str>)?;
+    let show = tauri::menu::MenuItem::with_id(app, "task-show", "打开 RecordAgent", true, None::<&str>)?;
     let quit = tauri::menu::MenuItem::with_id(app, "task-quit", "退出（停止所有任务）", true, None::<&str>)?;
     let menu = tauri::menu::Menu::with_items(app, &[&show, &quit])?;
-    let mut tray = tauri::tray::TrayIconBuilder::with_id("butvan-agent-tray").tooltip("ButvanAgent · 任务后台服务").menu(&menu)
+    let mut tray = tauri::tray::TrayIconBuilder::with_id("butvan-agent-tray").tooltip("RecordAgent · 任务后台服务").menu(&menu)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "task-show" => { if let Err(e) = open_task_main(app.clone()) { log::warn!("打开主窗口失败：{}", e); } }
             "study-finish" => {

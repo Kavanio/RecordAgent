@@ -129,7 +129,7 @@ export function AppBootGate({ children }: { children: ReactNode }) {
     );
   }
 
-  const label = slowHint ? '正在连接服务并准备环境…' : '正在启动 ButvanAgent…';
+  const label = slowHint ? '正在连接服务并准备环境…' : '正在启动 RecordAgent…';
 
   return (
     <BootSplashContext.Provider value={contextValue}>

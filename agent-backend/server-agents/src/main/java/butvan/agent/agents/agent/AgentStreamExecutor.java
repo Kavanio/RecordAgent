@@ -136,7 +136,7 @@ class AgentStreamExecutor {
                 ? exception.getMessage()
                 : fallbackFailureMessage;
         if (run != null && isWaitingForPermission(run, exception)) {
-            userMessage = "该会话仍有操作等待桌面端权限确认，请现在 ButvanAgent 桌面端处理后再继续";
+            userMessage = "该会话仍有操作等待桌面端权限确认，请先在 RecordAgent 桌面端处理后再继续";
         }
         if (run != null && !agentRunCompleter.tryComplete(run, TranscriptMessageDto.MessageStatus.FAILED)) {
             userMessage = terminalPersistenceFailureMessage(false);

@@ -1,4 +1,4 @@
-//! ButvanAgent 后端 sidecar 原生启动器
+//! RecordAgent 后端 sidecar 原生启动器
 //!
 //! Tauri `externalBin` 在 Windows 上要求真正的可执行文件（.exe），
 //! 不能使用 shell 脚本。该启动器负责定位自身同目录 / 资源目录下的
