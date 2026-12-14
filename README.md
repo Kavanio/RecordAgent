@@ -6,7 +6,7 @@
     本地优先、高风险工具调用受控批量审批（HITL）的桌面 Agent 工作台
   </p>
   <p>
-    <a href="https://github.com/Kavanio/RecordAgent/releases"><strong>Download Installers (Releases)</strong></a>
+    <a href="#多端一键下载--direct-downloads"><strong>Download Installers / 一键下载</strong></a>
     ·
     <a href="#english-overview--quick-start">English Quick Start</a>
     ·
@@ -32,8 +32,27 @@
   </sub>
 </p>
 
-> **Status / 当前状态（`v0.6.0`，见 [`VERSION`](VERSION) 与 [`CHANGELOG.md`](CHANGELOG.md)）**：项目仍在快速迭代，适合本地日常自用、二次开发与 Agent 架构交流，**暂不宣称为完成的通用生产级平台**。  
+> **Status / 当前状态（`v0.7.0`，见 [`VERSION`](VERSION) 与 [`CHANGELOG.md`](CHANGELOG.md)）**：项目仍在快速迭代，适合本地日常自用、二次开发与 Agent 架构交流，**暂不宣称为完成的通用生产级平台**。  
 > *Actively evolving personal workbench — built for local daily use, tinkering, and architectural exploration, not pitched as a finished enterprise agent platform.*
+
+---
+
+## 多端一键下载 / Direct Downloads
+
+点击下方对应平台的安装包直链即可**直接下载最新正式版**（桌面端安装包均已内嵌 Spring Boot sidecar 与 `jlink` 最小 JRE，**无需本机安装 Java**）：
+
+| 平台 / Platform | 适用架构与环境 | 一键直链（点击即下载） | 说明 |
+| --- | --- | --- | --- |
+| **macOS (Apple Silicon)** | M1 / M2 / M3 / M4 (`arm64`) | [**RecordAgent-macos-arm64.dmg**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-macos-arm64.dmg) | 拖入 `Applications` 即可运行 |
+| **macOS (Intel)** | Intel Mac (`x86_64`) | [**RecordAgent-macos-x64.dmg**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-macos-x64.dmg) | 拖入 `Applications` 即可运行 |
+| **Windows (安装向导)** | Windows 10 / 11 64 位（推荐） | [**RecordAgent-windows-x64-setup.exe**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-windows-x64-setup.exe) | NSIS 一键安装程序，含原生后端启动器 |
+| **Windows (MSI 包)** | Windows 10 / 11 64 位 | [**RecordAgent-windows-x64.msi**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-windows-x64.msi) | 标准 Windows Installer 安装包 |
+| **Linux (Debian / Ubuntu)** | `x86_64` / `amd64` (`.deb`) | [**RecordAgent-linux-amd64.deb**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-linux-amd64.deb) | 安装至 `/opt/RecordAgent` 并注册桌面入口 |
+| **Linux (AppImage)** | `x86_64` / `amd64` 通用发行版 | [**RecordAgent-linux-amd64.AppImage**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-linux-amd64.AppImage) | `chmod +x` 赋予执行权限后直接启动 |
+| **独立服务端后端 JAR** | Windows / Linux 自托管服务端 | [**butvan-backend.jar**](https://minio.server.butvan.top/recordagent/backend/butvan-backend.jar) | 需 Java 21；Windows 配合 [`deployment/windows/`](agent-backend/deployment/windows/) 四个 BAT 一键启停更新 |
+| **iOS 原生客户端** | iPhone（iOS 17+，SwiftUI） | [**Xcode 源码签名安装**](RecordAgent%20APP/IOS%20APP/RecordAgent/) | 直连桌面端或上述自托管后端（Bearer Token 鉴权） |
+
+> 校验与历史版本：[**SHA256SUMS.txt**](https://github.com/Kavanio/RecordAgent/releases/latest/download/SHA256SUMS.txt) · [**全部历史版本（GitHub Releases）**](https://github.com/Kavanio/RecordAgent/releases)
 
 ---
 
@@ -51,7 +70,7 @@ Instead of giving an LLM unrestricted shell access or dumping your entire worksp
 ### Get Started (English)
 
 1. **Prebuilt Desktop Installer (Fastest — No Java Setup Required)**  
-   Download the installer for your OS (`.dmg` on macOS, `.msi`/`.exe` on Windows, `.deb`/`.AppImage` on Linux) from **[GitHub Releases](https://github.com/Kavanio/RecordAgent/releases)**. Release bundles embed the Spring Boot sidecar and a `jlink` minimal JRE. Launch the app and configure your preferred model API key on the setup screen.
+   Click to download directly for your OS: [**macOS Apple Silicon (.dmg)**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-macos-arm64.dmg) · [**macOS Intel (.dmg)**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-macos-x64.dmg) · [**Windows x64 (.exe)**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-windows-x64-setup.exe) / [**(.msi)**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-windows-x64.msi) · [**Linux amd64 (.deb)**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-linux-amd64.deb) / [**(.AppImage)**](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-linux-amd64.AppImage) (or browse all versions on **[GitHub Releases](https://github.com/Kavanio/RecordAgent/releases)**). Release bundles embed the Spring Boot sidecar and a `jlink` minimal JRE. Launch the app and configure your preferred model API key on the setup screen.
 
 2. **Build Native Installer from Source** *(requires JDK 21 w/ `jlink`, Maven 3.9+, Node.js 22+, pnpm 10+, Rust)*
    ```bash
@@ -76,7 +95,11 @@ Instead of giving an LLM unrestricted shell access or dumping your entire worksp
 
 ### 方式一：下载安装包直接运行（推荐普通体验）
 
-前往 **[GitHub Releases](https://github.com/Kavanio/RecordAgent/releases)** 下载对应系统的桌面安装包（macOS `.dmg` / Windows `.msi` / Linux `.deb` 或 `.AppImage`）。
+点击一键下载最新正式版安装包（完整列表见上方[多端一键下载](#多端一键下载--direct-downloads)或 **[GitHub Releases](https://github.com/Kavanio/RecordAgent/releases)**）：
+
+- **macOS**：[Apple Silicon (M1–M4) `.dmg`](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-macos-arm64.dmg) ｜ [Intel (x86_64) `.dmg`](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-macos-x64.dmg)
+- **Windows (x64)**：[安装向导 `.exe`（推荐）](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-windows-x64-setup.exe) ｜ [MSI 安装包 `.msi`](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-windows-x64.msi)
+- **Linux (x64)**：[Debian / Ubuntu `.deb`](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-linux-amd64.deb) ｜ [通用便携 `.AppImage`](https://github.com/Kavanio/RecordAgent/releases/latest/download/RecordAgent-linux-amd64.AppImage)
 
 - 正式安装包已内嵌 Spring Boot sidecar 与 `jlink` 最小 JRE，**无需在本机安装 Java**。
 - 首次启动会在初始化页引导填写模型供应商、模型名称与 API Key（支持 Gemini、OpenAI、Anthropic、DeepSeek、DashScope、Ollama 及自定义 API），配置仅写入本机 `~/.butvan-agent/config.json`。
@@ -112,6 +135,7 @@ pnpm --dir agent-frontend tauri dev
 
 ## 目录
 
+- [多端一键下载 / Direct Downloads](#多端一键下载--direct-downloads)
 - [核心定位与安全边界](#核心定位与安全边界)
 - [界面与跨端实机预览](#界面与跨端实机预览)
 - [能力概览](#能力概览)
@@ -360,13 +384,13 @@ node scripts/sync-version.mjs --check
 ### 桌面端版本发布
 
 1. 按分支规范完成功能分支 → `develop`（本地集成验证）→ `main` 的合并与测试。
-2. 更新根目录 `VERSION`，同步前端与 Tauri 版本并整理 `CHANGELOG.md` 对应版本章节（如 `## v0.6.0`）：
+2. 更新根目录 `VERSION`，同步前端与 Tauri 版本并整理 `CHANGELOG.md` 对应版本章节（如 `## v0.7.0`）：
    ```bash
    node scripts/sync-version.mjs
    node scripts/sync-version.mjs --check
    ```
 3. 合入 `develop` 完成本地验证后，合并至 `main` 并推送到远程 `origin/main`。
-4. 在已合入 `main` 的提交上创建带注释 tag 并推送，触发 GitHub Release 创建（随后可将本机打包的安装包上传至该 Release）：
+4. 在已合入 `main` 的提交上创建带注释 tag 并推送，触发 GitHub Actions 自动构建四端安装包（macOS Apple Silicon / macOS Intel / Windows x64 / Linux x64）、校验内嵌 sidecar 健康状态，并自动将固定文件名产物（`RecordAgent-*`）与 `SHA256SUMS.txt` 挂载至 GitHub Release（亦可在 Actions 页面通过 `workflow_dispatch` 指定已合入 `main` 的 tag 手动重跑）：
    ```bash
    git tag -a vX.Y.Z -m "Release vX.Y.Z"
    git push origin vX.Y.Z

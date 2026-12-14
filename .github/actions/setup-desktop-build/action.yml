@@ -1,0 +1,74 @@
+name: 准备桌面端构建环境
+description: 安装 RecordAgent 桌面端打包所需的 Node.js、pnpm、Rust、JDK 21、Maven 与平台原生依赖。
+runs:
+  using: composite
+  steps:
+    - name: 优先使用 Git Bash（Windows）
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $gitBin = "C:\Program Files\Git\bin"
+        if (Test-Path $gitBin) {
+          echo $gitBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        }
+
+    - name: 安装 pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: 10
+
+    - name: 安装 Node.js 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: pnpm
+        cache-dependency-path: agent-frontend/pnpm-lock.yaml
+
+    - name: 安装 Rust 稳定版工具链
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: 安装 Temurin JDK 21
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+        cache: maven
+        cache-dependency-path: 'agent-backend/**/pom.xml'
+
+    - name: 确认或安装 Maven
+      shell: bash
+      run: |
+        if command -v mvn >/dev/null 2>&1; then
+          mvn --version | head -n 2
+        elif [ "$RUNNER_OS" = "macOS" ]; then
+          brew install maven
+        elif [ "$RUNNER_OS" = "Linux" ]; then
+          sudo apt-get update && sudo apt-get install -y maven
+        else
+          choco install maven -y --no-progress
+        fi
+
+    - name: 安装 Linux Tauri 与原生系统依赖
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          libwebkit2gtk-4.1-dev \
+          build-essential \
+          curl \
+          wget \
+          file \
+          libxdo-dev \
+          libssl-dev \
+          libayatana-appindicator3-dev \
+          librsvg2-dev \
+          libdbus-1-dev \
+          patchelf \
+          pkg-config \
+          dpkg
+
+    - name: 安装前端依赖
+      shell: bash
+      working-directory: agent-frontend
+      run: pnpm install --frozen-lockfile
