@@ -141,8 +141,8 @@ node "$ROOT_DIR/scripts/sync-version.mjs" --check
 
 cd "$FRONTEND_DIR"
 
-PRODUCT_NAME="$(node -p "require('./src-tauri/tauri.conf.json').productName")"
-BUNDLE_ID="$(node -p "require('./src-tauri/tauri.conf.json').identifier")"
+PRODUCT_NAME="$(node -p "require('./src-tauri/tauri.conf.json').productName" | tr -d '\r')"
+BUNDLE_ID="$(node -p "require('./src-tauri/tauri.conf.json').identifier" | tr -d '\r')"
 INSTALL_PATH="/Applications/$PRODUCT_NAME.app"
 if [[ "$INSTALL_APP" = 1 && ! -w /Applications ]]; then
   echo "没有 /Applications 写入权限，请手动安装生成的 .app。" >&2
@@ -150,8 +150,8 @@ if [[ "$INSTALL_APP" = 1 && ! -w /Applications ]]; then
 fi
 
 if [[ "$PLATFORM" == Darwin ]]; then
-  HOST_TRIPLE="$(rustc --print host-tuple)"
-  HOST_ARCH="$(uname -m)"
+  HOST_TRIPLE="$(rustc --print host-tuple | tr -d '\r')"
+  HOST_ARCH="$(uname -m | tr -d '\r')"
   if [[ -z "$HOST_TRIPLE" ]]; then
     echo "无法读取 Rust 主机架构，请检查 rustc 工具链配置。" >&2
     exit 1

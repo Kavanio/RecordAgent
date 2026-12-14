@@ -4,30 +4,62 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '已合入 main 的发布 tag（如 v0.7.0）'
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  create-release:
-    name: 校验版本并创建 GitHub Release
-    runs-on: ubuntu-latest
+  release-metadata:
+    name: 校验版本与提取发布说明
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - id: release
-        name: 校验发布版本
+        name: 校验发布 tag 与版本同步状态
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            RELEASE_TAG="${INPUT_TAG}"
+          else
+            RELEASE_TAG="${REF_NAME}"
+          fi
+
           if ! [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.(0|[1-9][0-9]*))?$ ]]; then
             echo "Release tag 必须是 v<major>.<minor>.<patch>，或附带 -alpha.N、-beta.N、-rc.N 预发布后缀，实际为：$RELEASE_TAG" >&2
             exit 1
           fi
+
+          git fetch --force --tags origin
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+
+          if ! git rev-parse --verify --quiet "refs/tags/$RELEASE_TAG^{commit}" >/dev/null; then
+            echo "远端不存在 tag：$RELEASE_TAG" >&2
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor "refs/tags/$RELEASE_TAG^{commit}" refs/remotes/origin/main; then
+            echo "发布 tag 必须指向已合入 main 的提交：$RELEASE_TAG" >&2
+            exit 1
+          fi
+
+          git checkout --detach "refs/tags/$RELEASE_TAG^{commit}"
 
           VERSION="$(tr -d '[:space:]' < VERSION)"
           if [ "v$VERSION" != "$RELEASE_TAG" ]; then
@@ -36,11 +68,6 @@ jobs:
           fi
 
           node scripts/sync-version.mjs --check
-          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
-          if ! git merge-base --is-ancestor "refs/tags/$RELEASE_TAG^{commit}" refs/remotes/origin/main; then
-            echo "发布 tag 必须指向已合入 main 的提交：$RELEASE_TAG" >&2
-            exit 1
-          fi
 
           echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -77,12 +104,144 @@ jobs:
           Path("RELEASE_BODY.md").write_text(match.group(1).strip() + "\n", encoding="utf-8")
           PY
 
-      - name: 发布 GitHub Release
+      - name: 保存发布说明
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: RELEASE_BODY.md
+          if-no-files-found: error
+          retention-days: 1
+
+  build-desktop:
+    name: 构建安装包 (${{ matrix.name }})
+    needs: release-metadata
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS Apple Silicon
+            platform: macos-arm64
+            runner: macos-latest
+            bundles: dmg,app
+          - name: macOS Intel
+            platform: macos-x64
+            runner: macos-15-intel
+            bundles: dmg,app
+          - name: Windows x64
+            platform: windows-x64
+            runner: windows-latest
+            bundles: msi,nsis
+          - name: Linux x64
+            platform: linux-x64
+            runner: ubuntu-24.04
+            bundles: deb,appimage
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.release-metadata.outputs.tag }}
+
+      - uses: ./.github/actions/setup-desktop-build
+
+      - name: 按需注入 macOS 商业证书签名参数
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          SECRET_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          SECRET_APPLE_ID: ${{ secrets.APPLE_ID }}
+          SECRET_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          SECRET_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$SECRET_SIGNING_IDENTITY" ]; then
+            echo "APPLE_SIGNING_IDENTITY=$SECRET_SIGNING_IDENTITY" >> "$GITHUB_ENV"
+            [ -n "$SECRET_APPLE_ID" ] && echo "APPLE_ID=$SECRET_APPLE_ID" >> "$GITHUB_ENV"
+            [ -n "$SECRET_APPLE_PASSWORD" ] && echo "APPLE_PASSWORD=$SECRET_APPLE_PASSWORD" >> "$GITHUB_ENV"
+            [ -n "$SECRET_APPLE_TEAM_ID" ] && echo "APPLE_TEAM_ID=$SECRET_APPLE_TEAM_ID" >> "$GITHUB_ENV"
+          fi
+
+      - name: 构建桌面端原生安装包与内嵌后端 sidecar
+        shell: bash
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          NO_STRIP: 'true'
+        run: ./scripts/build-app.sh --bundles "${{ matrix.bundles }}"
+
+      - name: 验证内嵌后端 sidecar 启动与健康检查
+        shell: bash
+        run: node scripts/verify-sidecar.mjs
+
+      - name: 归档固定文件名安装包
+        shell: bash
+        run: node scripts/stage-release-assets.mjs --platform "${{ matrix.platform }}"
+
+      - name: 上传当前平台安装包工件
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-asset-${{ matrix.platform }}
+          path: dist-release/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-release:
+    name: 汇总产物并发布 GitHub Release
+    needs:
+      - release-metadata
+      - build-desktop
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: 下载发布说明
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes
+
+      - name: 下载全部平台安装包
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: release-asset-*
+          merge-multiple: true
+
+      - name: 校验四端产物完整性并生成 SHA256SUMS.txt
+        shell: bash
+        run: |
+          cd release-assets
+          EXPECTED_FILES=(
+            "RecordAgent-macos-arm64.dmg"
+            "RecordAgent-macos-x64.dmg"
+            "RecordAgent-windows-x64-setup.exe"
+            "RecordAgent-windows-x64.msi"
+            "RecordAgent-linux-amd64.deb"
+            "RecordAgent-linux-amd64.AppImage"
+          )
+          for FILE in "${EXPECTED_FILES[@]}"; do
+            if [ ! -s "$FILE" ]; then
+              echo "缺少或为空的发布产物：$FILE" >&2
+              ls -la >&2
+              exit 1
+            fi
+          done
+          sha256sum "${EXPECTED_FILES[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: 发布 GitHub Release 并挂载多端安装包
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.release.outputs.tag }}
-          name: RecordAgent ${{ steps.release.outputs.tag }}
-          body_path: RELEASE_BODY.md
+          tag_name: ${{ needs.release-metadata.outputs.tag }}
+          name: RecordAgent ${{ needs.release-metadata.outputs.tag }}
+          body_path: release-notes/RELEASE_BODY.md
           draft: false
-          prerelease: ${{ steps.release.outputs.prerelease }}
-          make_latest: ${{ steps.release.outputs.prerelease == 'false' }}
+          prerelease: ${{ needs.release-metadata.outputs.prerelease }}
+          make_latest: ${{ needs.release-metadata.outputs.prerelease == 'false' }}
+          files: |
+            release-assets/RecordAgent-macos-arm64.dmg
+            release-assets/RecordAgent-macos-x64.dmg
+            release-assets/RecordAgent-windows-x64-setup.exe
+            release-assets/RecordAgent-windows-x64.msi
+            release-assets/RecordAgent-linux-amd64.deb
+            release-assets/RecordAgent-linux-amd64.AppImage
+            release-assets/SHA256SUMS.txt
+          fail_on_unmatched_files: true
