@@ -185,6 +185,15 @@ if [ -n "$BUNDLES" ]; then
   TAURI_ARGS+=(--bundles "$BUNDLES")
   echo "    指定安装包格式: $BUNDLES"
 fi
+if [ "${CI:-}" = "true" ]; then
+  TAURI_ARGS+=(-v)
+fi
+
+# Linux AppImage 打包时，linuxdeploy 会递归扫描 AppDir/usr/lib 下 jlink 最小 JRE 的内置动态库；
+# 排除 JRE 自身通过运行时加载的内部库（如 libjvm.so、libjli.so），避免 ldd 误报缺失或破坏 JRE 目录结构。
+if [[ "$PLATFORM" == Linux && -z "${LINUXDEPLOY_EXCLUDED_LIBRARIES:-}" ]]; then
+  export LINUXDEPLOY_EXCLUDED_LIBRARIES="libjvm.so*;libjli.so*;libjava.so*;libawt*.so*;libfontmanager.so*;libfreetype.so*;libinstrument.so*;libj2gss.so*;libjavajpeg.so*;libjawt.so*;libjimage.so*;libjsig.so*;libjsound.so*;liblcms.so*;libmanagement*.so*;libmlib_image.so*;libnet.so*;libnio.so*;libprefs.so*;librmi.so*;libsplashscreen.so*;libsyslookup.so*;libverify.so*;libzip.so*"
+fi
 
 # beforeBuildCommand 会自动执行后端 sidecar 打包 + 前端构建
 echo "==> 4/4 执行 pnpm tauri build"
