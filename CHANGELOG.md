@@ -2,6 +2,20 @@
 
 本文档记录桌面端版本的变更。发布工作流只读取与推送 tag 完全一致的二级标题，例如 `## v0.4.0` 或 `## v0.4.1-beta.1`；该章节正文会成为 GitHub Release 说明。带 `-alpha.N`、`-beta.N` 或 `-rc.N` 后缀的 tag 会创建 GitHub 预发布版本，普通 SemVer tag 会创建正式 Release。
 
+## v0.7.2
+
+- **发布日期（Asia/Shanghai）**：2026-12-14
+- **对比基线**：v0.7.1...v0.7.2
+- **发布通道**：Stable（正式版）
+
+补充 Linux AppImage 打包阶段的 JRE 动态库搜索路径（`LD_LIBRARY_PATH`），完成 macOS Apple Silicon、macOS Intel、Windows x64 与 Linux x64 四端安装包全量自动构建与直链发布。
+
+### 安装包构建修复
+
+- 修复 Tauri 缓存版 `linuxdeploy` 在构建 Linux `.AppImage` 时通过 `ldd` 检查内嵌 `jlink` JRE 无法定位 `lib/server/libjvm.so` 的问题。
+
+**Full Changelog**: https://github.com/Kavanio/RecordAgent/compare/v0.7.1...v0.7.2
+
 ## v0.7.1
 
 - **发布日期（Asia/Shanghai）**：2026-12-14
