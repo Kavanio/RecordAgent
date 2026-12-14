@@ -2,6 +2,21 @@
 
 本文档记录桌面端版本的变更。发布工作流只读取与推送 tag 完全一致的二级标题，例如 `## v0.4.0` 或 `## v0.4.1-beta.1`；该章节正文会成为 GitHub Release 说明。带 `-alpha.N`、`-beta.N` 或 `-rc.N` 后缀的 tag 会创建 GitHub 预发布版本，普通 SemVer tag 会创建正式 Release。
 
+## v0.7.1
+
+- **发布日期（Asia/Shanghai）**：2026-12-14
+- **对比基线**：v0.7.0...v0.7.1
+- **发布通道**：Stable（正式版）
+
+修复 Linux AppImage 与 Windows CI 打包流水线的构建收尾问题，发布完整四平台原生桌面安装包（macOS Apple Silicon、macOS Intel、Windows x64、Linux x64）。
+
+### 安装包构建修复
+
+- 修复 Linux 构建 `.AppImage` 时 `linuxdeploy` 递归扫描内嵌 `jlink` 最小 JRE 内部动态库（`libjvm.so`、`libjli.so` 等）报错的问题，并补齐 Ubuntu 24.04 下 AWT/音频与 FUSE2 打包依赖。
+- 修复 Windows 执行 `verify-sidecar.mjs` 健康检查通过后，父启动器先于 `taskkill /t /f` 退出导致子进程 `java.exe` 残留占用管道阻塞脚本退出的问题。
+
+**Full Changelog**: https://github.com/Kavanio/RecordAgent/compare/v0.7.0...v0.7.1
+
 ## v0.7.0
 
 - **发布日期（Asia/Shanghai）**：2026-12-14

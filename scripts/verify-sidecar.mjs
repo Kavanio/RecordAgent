@@ -38,11 +38,16 @@ async function reservePort() {
 }
 
 function stopProcess(child) {
-  if (child.exitCode !== null) return;
-  child.kill();
   if (process.platform === 'win32' && child.pid) {
+    // 必须在 child.kill() 终止父启动器前执行 taskkill /t /f，连同子进程 java.exe 一并清理，防止其继承并占用 stdio 管道阻塞退出
     spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' });
   }
+  if (child.exitCode === null) {
+    child.kill();
+  }
+  child.stdout?.destroy();
+  child.stderr?.destroy();
+  child.unref();
 }
 
 const targetTriple = hostTargetTriple();
@@ -92,7 +97,10 @@ try {
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
   const log = output.trim();
-  throw new Error(`${message}${log ? `\n--- sidecar 输出 ---\n${log}` : ''}`);
+  stopProcess(child);
+  console.error(`${message}${log ? `\n--- sidecar 输出 ---\n${log}` : ''}`);
+  process.exit(1);
 } finally {
   stopProcess(child);
 }
+process.exit(0);
