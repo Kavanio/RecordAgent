@@ -20,7 +20,7 @@ function hostTargetTriple() {
   if (result.status !== 0) {
     throw new Error(`无法读取 Rust target triple：${result.stderr || result.error?.message || 'unknown error'}`);
   }
-  const host = result.stdout.match(/^host: (.+)$/m)?.[1];
+  const host = result.stdout.match(/^host: (.+)$/m)?.[1]?.trim();
   if (!host) throw new Error('rustc -vV 未返回 host target triple');
   return host;
 }
