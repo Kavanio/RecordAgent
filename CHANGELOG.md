@@ -2,6 +2,35 @@
 
 本文档记录桌面端版本的变更。发布工作流只读取与推送 tag 完全一致的二级标题，例如 `## v0.4.0` 或 `## v0.4.1-beta.1`；该章节正文会成为 GitHub Release 说明。带 `-alpha.N`、`-beta.N` 或 `-rc.N` 后缀的 tag 会创建 GitHub 预发布版本，普通 SemVer tag 会创建正式 Release。
 
+## v0.7.0
+
+- **发布日期（Asia/Shanghai）**：2026-12-14
+- **对比基线**：v0.6.0...v0.7.0
+- **发布通道**：Stable（正式版）
+
+本版统一产品名称为 **RecordAgent**，恢复四平台原生桌面安装包自动构建与直链分发，并新增部署脚本工作台、电脑操控（`agent-desktop`）、对话图片档案回显、主动陪伴与状态仪表盘，以及原生 iOS 直连客户端协同能力。
+
+### 多端打包与部署分发
+
+- 恢复 GitHub Actions 四端自动打包流水线（macOS Apple Silicon `.dmg`、macOS Intel `.dmg`、Windows x64 `.exe` / `.msi`、Linux amd64 `.deb` / `.AppImage`），统一内嵌 Spring Boot 后端 sidecar 与 `jlink` 最小 JRE，并在构建后自动执行 `verify-sidecar.mjs` 健康检查。
+- 发布产物统一归档为固定文件名（`RecordAgent-*`）并生成 `SHA256SUMS.txt` 校验清单，在 `README.md` 挂载跨版本永久有效的一键下载直链。
+- 独立后端改为向 MinIO 固定地址串行发布可执行 Java 21 JAR（元数据携带提交号与 SHA-256），Windows 服务端交付四个自包含明文 BAT 一键完成校验更新、启停与日志查看。
+
+### 部署脚本、电脑操控与 Agent 编排
+
+- 新增“脚本”工作台与部署端服务器脚本流式执行服务，对话内以专属极简终端卡片实时展示运行输出，支持日志抽屉一键发起报错 AI 诊断。
+- 集成 `agent-desktop` 电脑操控工具与设置页环境检测（默认关闭），支持一键拉起 macOS 系统辅助功能授权引导；只读观察自动放行，点击、输入与窗口操控强制走人工审批。
+- 支持跨端助手图片回复、Windows/macOS 受控桌面截图及对话档案工作区多级分类归档回显。
+- 重构 ReAct 交错阶段进展时间线，完成后自动折叠思考与工具链并展示总耗时；拆分 `AgentService` 职责并为会话缓存增加 LRU 回收。
+
+### 状态仪表盘、工作台与原生 iOS 直连
+
+- 侧边栏新增“状态”一级模块（「今天 / 认知 / 足迹」三分段无边框极简仪表盘），整合生活复盘、24 小时活态互动节律、目标看板与主动问候/提醒时间线，支持飞书主对话与桌面双向互通。
+- 重构日历月视图为无边框量化指标卡片风格（补充每日收入与资料字数统计），优化档案画廊与资料写作逐块防偷窥、实时 Markdown 排版体验。
+- 原生 SwiftUI iOS 客户端改为通过服务器地址 + `BUTVAN_API_TOKEN` 直连 `agent-backend` 单用户后端，同步交错时间线、图片预览、主动推送（SSE + APNs）与 Token 用量遥测面板。
+
+**Full Changelog**: https://github.com/Kavanio/RecordAgent/compare/v0.6.0...v0.7.0
+
 ## v0.6.0
 
 - **发布日期（Asia/Shanghai）**：2026-11-01
