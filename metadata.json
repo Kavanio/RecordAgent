@@ -1,0 +1,34 @@
+{
+  "cli_version": "0.12.2",
+  "checkpoint_id": "01M9S1D21KH0AJAA9SFVFE24Q4",
+  "strategy": "manual-commit",
+  "branch": "desktop/fix-ci-packaging",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".github/actions/setup-desktop-build/action.yml",
+    "scripts/build-app.sh",
+    "scripts/verify-sidecar.mjs"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "redaction": {
+    "replacements": 74,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 1,
+      "credentialed_uri": 0,
+      "entropy": 73,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
