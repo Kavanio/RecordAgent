@@ -32,7 +32,7 @@
   </sub>
 </p>
 
-> **Status / 当前状态（`v0.7.1`，见 [`VERSION`](VERSION) 与 [`CHANGELOG.md`](CHANGELOG.md)）**：项目仍在快速迭代，适合本地日常自用、二次开发与 Agent 架构交流，**暂不宣称为完成的通用生产级平台**。  
+> **Status / 当前状态（`v0.7.2`，见 [`VERSION`](VERSION) 与 [`CHANGELOG.md`](CHANGELOG.md)）**：项目仍在快速迭代，适合本地日常自用、二次开发与 Agent 架构交流，**暂不宣称为完成的通用生产级平台**。  
 > *Actively evolving personal workbench — built for local daily use, tinkering, and architectural exploration, not pitched as a finished enterprise agent platform.*
 
 ---

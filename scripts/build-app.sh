@@ -189,10 +189,26 @@ if [ "${CI:-}" = "true" ]; then
   TAURI_ARGS+=(-v)
 fi
 
-# Linux AppImage 打包时，linuxdeploy 会递归扫描 AppDir/usr/lib 下 jlink 最小 JRE 的内置动态库；
-# 排除 JRE 自身通过运行时加载的内部库（如 libjvm.so、libjli.so），避免 ldd 误报缺失或破坏 JRE 目录结构。
-if [[ "$PLATFORM" == Linux && -z "${LINUXDEPLOY_EXCLUDED_LIBRARIES:-}" ]]; then
-  export LINUXDEPLOY_EXCLUDED_LIBRARIES="libjvm.so*;libjli.so*;libjava.so*;libawt*.so*;libfontmanager.so*;libfreetype.so*;libinstrument.so*;libj2gss.so*;libjavajpeg.so*;libjawt.so*;libjimage.so*;libjsig.so*;libjsound.so*;liblcms.so*;libmanagement*.so*;libmlib_image.so*;libnet.so*;libnio.so*;libprefs.so*;librmi.so*;libsplashscreen.so*;libsyslookup.so*;libverify.so*;libzip.so*"
+# Linux AppImage 打包时，tauri 缓存的 linuxdeploy 会对 AppDir/usr/lib 下 jlink 最小 JRE 的动态库执行 ldd；
+# 需将 JRE 的 lib 与 lib/server 加入 LD_LIBRARY_PATH，确保 ldd 能解析 libjvm.so 等内部依赖。
+if [[ "$PLATFORM" == Linux ]]; then
+  LINUX_JDK_HOME="${JAVA_HOME:-}"
+  if [[ -z "$LINUX_JDK_HOME" ]]; then
+    JAVAC_BIN="$(command -v javac 2>/dev/null || true)"
+    if [[ -n "$JAVAC_BIN" ]] && command -v readlink >/dev/null 2>&1; then
+      JAVAC_BIN="$(readlink -f "$JAVAC_BIN" 2>/dev/null || printf '%s' "$JAVAC_BIN")"
+      LINUX_JDK_HOME="$(cd "$(dirname "$JAVAC_BIN")/.." && pwd)"
+    fi
+  fi
+  RUNTIME_LIB_DIR="$FRONTEND_DIR/src-tauri/binaries/butvan-backend-runtime/lib"
+  LD_PATHS="$RUNTIME_LIB_DIR:$RUNTIME_LIB_DIR/server"
+  if [[ -n "$LINUX_JDK_HOME" ]]; then
+    LD_PATHS="$LD_PATHS:$LINUX_JDK_HOME/lib:$LINUX_JDK_HOME/lib/server"
+  fi
+  export LD_LIBRARY_PATH="${LD_PATHS}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  if [[ -z "${LINUXDEPLOY_EXCLUDED_LIBRARIES:-}" ]]; then
+    export LINUXDEPLOY_EXCLUDED_LIBRARIES="libjvm.so*;libjli.so*;libjava.so*;libawt*.so*;libfontmanager.so*;libfreetype.so*;libinstrument.so*;libj2gss.so*;libjavajpeg.so*;libjawt.so*;libjimage.so*;libjsig.so*;libjsound.so*;liblcms.so*;libmanagement*.so*;libmlib_image.so*;libnet.so*;libnio.so*;libprefs.so*;librmi.so*;libsplashscreen.so*;libsyslookup.so*;libverify.so*;libzip.so*"
+  fi
 fi
 
 # beforeBuildCommand 会自动执行后端 sidecar 打包 + 前端构建
