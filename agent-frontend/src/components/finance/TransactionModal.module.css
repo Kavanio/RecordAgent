@@ -1,28 +1,521 @@
-.typeSwitch { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-md); background: var(--bg-surface); }
-.typeSwitch button { height: 26px; padding: 0 11px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); font-family: var(--font-sans); font-size: 11px; font-weight: 600; }
-.typeSwitch button:hover { color: var(--text-secondary); }
-.typeSwitch .typeActive { outline: 1px solid var(--border-subtle); outline-offset: -1px; background: var(--bg-app); color: var(--text-primary); }
-
-.transactionForm { display: flex; flex-direction: column; gap: 14px; }
-.transactionForm .typeSwitch { align-self: flex-start; }
-.amountField { display: block; margin: 4px 0 6px; }
-.amountField > span, .transactionForm label > span { display: block; margin-bottom: 6px; color: var(--text-secondary); font-size: 11px; font-weight: 550; }
-.amountField > div { display: flex; align-items: baseline; border-bottom: 1px solid var(--border-medium); }
-.amountField b { color: var(--text-muted); font-size: 17px; font-weight: 550; }
-.amountField input { min-width: 0; width: 100%; padding: 2px 8px 8px; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: 650 26px var(--font-sans); letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
-.amountField > div:focus-within { border-color: var(--accent-blue); }
-.amountField input::placeholder { color: #707b8c; }
-.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.wideField { grid-column: 1 / -1; }
-.transactionForm input:not([type='checkbox']):not([type='color']):not(.amountField input) { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--border-medium); border-radius: var(--radius-md); outline: 0; background: var(--bg-app); color: var(--text-primary); font: 12px var(--font-sans); }
-.transactionForm input:focus { border-color: var(--accent-blue); }
-.modalError { padding: 8px 10px; border: 1px solid #e6c8c4; border-radius: var(--radius-md); background: #fff7f5; color: #9a4038; font-size: 11px; }
-.modalActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-
-@media (max-width: 680px) {
-  .formGrid { grid-template-columns: 1fr; }
-  .wideField { grid-column: auto; }
+.transactionForm {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
 }
-.categoryNotice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-secondary); font-size: 11px; line-height: 1.6; }
-.categoryNotice > span { min-width: 0; overflow-wrap: anywhere; }
-.categoryNotice > button { flex-shrink: 0; }
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.typeSwitch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.typeSwitch button {
+  height: 28px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.typeSwitch button:hover:not(:disabled) {
+  color: var(--text-secondary);
+}
+
+.typeExpenseActive {
+  outline: 1px solid rgba(239, 68, 68, 0.22);
+  outline-offset: -1px;
+  background: var(--bg-app) !important;
+  color: #c2413a !important;
+}
+
+.typeIncomeActive {
+  outline: 1px solid rgba(16, 185, 129, 0.28);
+  outline-offset: -1px;
+  background: var(--bg-app) !important;
+  color: #0f766e !important;
+}
+
+.sessionBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.1);
+  color: #0f766e;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fieldLabel {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.amountBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.amountLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.amountTip {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.amountInputWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid var(--border-medium);
+  transition: border-color 140ms ease;
+}
+
+.amountInputWrap:focus-within {
+  border-color: var(--accent-blue);
+}
+
+.amountInsufficient {
+  border-color: #d9534f !important;
+}
+
+.currencyExpense {
+  color: var(--text-muted);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.currencyIncome {
+  color: #0f766e;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.amountInputWrap input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px 4px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: 650 28px var(--font-sans);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.amountInputWrap input::placeholder {
+  color: #8b95a5;
+}
+
+.exprPreviewBtn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.08);
+  color: var(--accent-blue);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.exprPreviewBtn:hover {
+  background: rgba(59, 130, 246, 0.16);
+}
+
+.balancePreviewRow {
+  min-height: 20px;
+}
+
+.balanceHint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.balanceAfter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+}
+
+.balanceAfter strong {
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+.insufficientBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #e6c8c4;
+  border-radius: var(--radius-md);
+  background: #fff7f5;
+}
+
+.insufficientText {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #9a4038;
+  font-size: 11px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.switchAccountBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid rgba(154, 64, 56, 0.24);
+  border-radius: 999px;
+  background: #fff;
+  color: #9a4038;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switchAccountBtn:hover:not(:disabled) {
+  background: #fdf0ee;
+}
+
+.accountSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.accountGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.accountPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.accountPill:hover:not(:disabled) {
+  border-color: var(--border-medium);
+  color: var(--text-primary);
+}
+
+.accountPillActive {
+  border-color: var(--accent-blue);
+  background: rgba(59, 130, 246, 0.08);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.accountPillLow {
+  opacity: 0.7;
+}
+
+.accountName {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountBalance {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.accountPillActive .accountBalance {
+  color: var(--accent-blue);
+}
+
+.noteSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.noteLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fillCategoryBtn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-blue);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.fillCategoryBtn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.textInput {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  outline: 0;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font: 12px var(--font-sans);
+  transition: border-color 140ms ease;
+}
+
+.textInput:focus {
+  border-color: var(--accent-blue);
+}
+
+.noteChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.noteChip {
+  height: 24px;
+  max-width: 140px;
+  padding: 0 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.noteChip:hover:not(:disabled) {
+  border-color: var(--border-medium);
+  color: var(--text-primary);
+}
+
+.noteChipActive {
+  border-color: var(--accent-blue);
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.timeSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.timeBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dateQuickGroup {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dateChip {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-app);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.dateChip:hover:not(:disabled) {
+  border-color: var(--border-medium);
+  color: var(--text-primary);
+}
+
+.dateChipActive {
+  border-color: var(--accent-blue);
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.dateTimeToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dateTimeToggle:hover:not(:disabled),
+.dateTimeToggleActive {
+  border-color: var(--border-medium);
+  color: var(--text-primary);
+}
+
+.dateTimeInputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dateTimeField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dateTimeField > span {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.modalError {
+  padding: 8px 10px;
+  border: 1px solid #e6c8c4;
+  border-radius: var(--radius-md);
+  background: #fff7f5;
+  color: #9a4038;
+  font-size: 11px;
+}
+
+.categoryNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.categoryNotice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.categoryNotice > button {
+  flex-shrink: 0;
+}
+
+.modalActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.shortcutHint {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.actionButtons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .dateTimeInputs {
+    grid-template-columns: 1fr;
+  }
+
+  .modalActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .shortcutHint {
+    display: none;
+  }
+
+  .actionButtons {
+    justify-content: flex-end;
+  }
+}

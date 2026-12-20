@@ -86,11 +86,14 @@ const trend = () => [...container.querySelectorAll('section')].find((item) => it
 const totals = () => [...trend().querySelectorAll('dd')].map((item) => item.querySelector('[aria-hidden="true"]')?.textContent ?? item.textContent);
 const analysis = () => container.querySelector('section[aria-label="支出分析"]');
 async function selectCategory(value) {
-  const select = [...document.querySelectorAll('select')].find((item) => [...item.options].some((option) => option.value === '__custom_category__'));
-  await act(async () => {
-    select.value = value;
-    select.dispatchEvent(new domWindow.Event('change', { bubbles: true }));
-  });
+  if (value === '__custom_category__') {
+    await click('自定义');
+    return;
+  }
+  const radio = [...document.querySelectorAll('[role="radiogroup"][aria-label="选择分类"] [role="radio"]')]
+    .find((item) => item.textContent?.trim() === value);
+  assert.ok(radio, `找不到分类胶囊：${value}`);
+  await act(async () => radio.click());
 }
 
 test('慢速首次读取展示骨架而非零余额或空账户，刷新保留金额和节点', async () => {
@@ -391,6 +394,7 @@ test('新增自定义分类选色随记账提交，重新打开页面后读取�
     name.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
   });
   await click('使用此分类');
+  await click('调整分类颜色');
   await click('分类颜色：青蓝');
   const colorInput = document.querySelector('input[aria-label="自定义分类颜色"]');
   await React.act(async () => {
@@ -409,6 +413,7 @@ test('新增自定义分类选色随记账提交，重新打开页面后读取�
   assert.equal(trend().querySelector('[data-finance-category="宠物"]').getAttribute('fill'), '#24ABEF');
   await click('记一笔');
   await selectCategory('宠物');
+  await click('调整分类颜色');
   assert.equal(document.querySelector('input[aria-label="自定义分类颜色"]').value.toUpperCase(), '#24ABEF');
 });
 
@@ -422,10 +427,12 @@ test('取消选色不写入，未修改颜色的记账不会覆盖后端配色',
   };
   await render();
   await click('记一笔');
+  await click('调整分类颜色');
   await click('分类颜色：天蓝');
   await click('取消');
   assert.equal(saved, undefined);
   await click('记一笔');
+  await click('调整分类颜色');
   assert.equal(document.querySelector('input[type="color"]').value.toUpperCase(), '#A855F7');
   const form = document.querySelector('form');
   form.querySelector('[name="amount"]').value = '10';

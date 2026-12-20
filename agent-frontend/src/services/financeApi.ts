@@ -65,15 +65,17 @@ export function normalizeFinanceExpenseChart(chart: CompatibleFinanceExpenseChar
   };
 }
 
-/** 查询连续日期的每日收支趋势、支出分类堆叠数据和同次读取的分类配色。 */
-export async function fetchFinanceExpenseChart(range: FinanceChartRange): Promise<FinanceExpenseChart> {
-  const chart = await financeRequest<CompatibleFinanceExpenseChart>(`/agent/finance/expense-chart?range=${range}`);
+/** 查询连续日期的每日收支趋势、支出分类堆叠数据、逐笔资产 OHLC 和同次读取的分类配色。 */
+export async function fetchFinanceExpenseChart(range: FinanceChartRange, offset = 0): Promise<FinanceExpenseChart> {
+  const query = offset !== 0 ? `range=${range}&offset=${offset}` : `range=${range}`;
+  const chart = await financeRequest<CompatibleFinanceExpenseChart>(`/agent/finance/expense-chart?${query}`);
   return normalizeFinanceExpenseChart(chart);
 }
 
-/** 查询账户支出及单笔、分类排行榜。 */
-export function fetchFinanceExpenseInsights(range: FinanceChartRange): Promise<FinanceExpenseInsights> {
-  return financeRequest<FinanceExpenseInsights>(`/agent/finance/expense-insights?range=${range}`);
+/** 查询指定周期偏移的账户支出及单笔、分类排行榜。 */
+export function fetchFinanceExpenseInsights(range: FinanceChartRange, offset = 0): Promise<FinanceExpenseInsights> {
+  const query = offset !== 0 ? `range=${range}&offset=${offset}` : `range=${range}`;
+  return financeRequest<FinanceExpenseInsights>(`/agent/finance/expense-insights?${query}`);
 }
 
 /** 新建微信、支付宝、银行卡、现金或其他账户。 */

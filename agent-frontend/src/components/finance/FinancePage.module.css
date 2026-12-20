@@ -1,6 +1,7 @@
 .workspace { flex: 1; height: 100vh; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-app); container: finance / inline-size; }
 .page { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
-.content { width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 28px; }
+.content { width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 24px; }
+.flowGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; align-items: stretch; }
 .financeLayout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 28px; align-items: start; }
 .historyPanel, .accountPanel { min-width: 0; }
 .historyPanel > h2, .accountPanel > h2 { color: var(--text-primary); font-size: 14px; font-weight: 600; }

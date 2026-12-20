@@ -59,6 +59,11 @@ export interface FinanceExpenseChartDay {
   total: number;
   income: number;
   categories: FinanceExpenseCategory[];
+  /** 后端按逐笔流水时间顺序回放的真实当日资产 OHLC；旧版后端缺省时前端自动降级倒推。 */
+  openAsset?: number | null;
+  highAsset?: number | null;
+  lowAsset?: number | null;
+  closeAsset?: number | null;
 }
 
 export interface FinanceExpenseChart {

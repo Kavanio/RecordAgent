@@ -47,11 +47,11 @@
 - 新建账户分类统一使用微信余额、微信零钱通、支付宝余额、支付宝余额宝、银行卡与其他；已保存的 `wechat`、`alipay`、`cash` 旧类型继续只读兼容。
 - 生息账户以用户填写的当前年化率按 365 天逐日复利估算，查询财务总览或新增流水前补齐至当日；自动收益使用唯一日流水防止重复入账，并计入收入统计。
 - 财务金额继续按最小货币单位整数保存；收益率使用独立正式列，自动流水必须保留可识别的 `source`。
-- 财务月支出、日历月支出和支出图表必须复用同一跨域只读投影；图表接口提供连续日期、每日支出总额、支出分类金额与每日收入总额，避免前端分别计算形成口径漂移。
+- 财务月支出、日历月支出和支出图表必须复用同一跨域只读投影；`GET /agent/finance/expense-chart?range=today|week|month|year&offset=0` 支持按自然周期偏移回看历史（`offset <= 0` 且不早于 `-120`，未来正值按参数错误拒绝），提供连续日期、每日支出总额、支出分类金额、每日收入总额以及按真实流水时间先后逐笔回放的当日资产 OHLC（`openAsset`/`highAsset`/`lowAsset`/`closeAsset`，划账总和为零不产生虚假盘中针刺），避免前端分别计算形成口径漂移。
 - 月历月度结余通过 `GET /agent/finance/cashflow-summary?from=YYYY-MM-DD&to=YYYY-MM-DD` 读取当前用户闭区间收支，返回 `{ income, expense }`，排除划账和余额校准并包含旧日历花销；非法、倒置或超过 366 天的日期跨度按参数错误处理，空区间结果为零值。该只读接口统计已入账流水，不触发收益补计，也不加载整月流水明细。
 - 财务“最近流水”需按时间合并财务流水与旧日历花销；旧日历花销只做兼容展示，不得反向绑定或修改资产账户余额。
 - 财务首页总览仅承担最近流水；完整历史由 `GET /agent/finance/transactions` 按需读取，响应沿用 `TransactionResponse` 列表并包含账户、分类、来源、日期与时间。
-- 财务支出分析由 `GET /agent/finance/expense-insights?range=week|month|year` 按当前用户返回自然周期起日至今的账户支出、金额降序的全部单笔支出、完整分类合计及全口径支出总额；非法范围按参数错误处理。`accounts[].amount` 为账户支出，`accounts[].income` 为收入（`income` 与 `yield`），`accounts[].accountType` 为账户类型，供前端稳定识别账户品牌；读取前补齐收益，账户图支持收支切换。两项均排除划账和余额校准；旧日历花销仅进入支出单笔与分类排行。响应仅返回排行所需字段，不透传完整流水对象。
+- 财务支出分析由 `GET /agent/finance/expense-insights?range=week|month|year&offset=0` 按当前用户返回自然周期（默认当前周期起日至今，历史 `offset < 0` 返回完整自然周/月/年）的账户支出、金额降序的全部单笔支出、完整分类合计及全口径支出总额；非法范围或未来偏移按参数错误处理。`accounts[].amount` 为账户支出，`accounts[].income` 为收入（`income` 与 `yield`），`accounts[].accountType` 为账户类型，供前端稳定识别账户品牌；读取前补齐收益，账户图支持收支切换。两项均排除划账和余额校准；旧日历花销仅进入支出单笔与分类排行。响应仅返回排行所需字段，不透传完整流水对象。
 - 收入与支出分类分别维护内置选项和用户使用过的自定义选项；成功创建流水时自动记住分类，两个类型之间不得混用自定义分类。
 - 分类颜色保存于 `finance_transaction_category.color`，按当前用户、收支类型和分类名称隔离。`GET /agent/finance/categories` 保留 `expense`、`income` 名称列表并返回 `colors: { expense: { 分类名: "#RRGGBB" }, income: { 分类名: "#RRGGBB" } }`；`POST /agent/finance/transactions` 和 `PUT /agent/finance/transactions/{transactionId}` 接受可选 `categoryColor`，仅六位十六进制颜色有效，非法值返回统一参数错误 `code: 400`。颜色与流水、余额在同一事务保存，省略或 null 保留已有颜色；未配置颜色由前端按分类名称稳定分配，`GET /agent/finance/expense-chart` 同次返回支出 `categoryColors`，避免独立分类请求迟到或失败造成配色闪变；切换图表区间不得改变颜色。
 

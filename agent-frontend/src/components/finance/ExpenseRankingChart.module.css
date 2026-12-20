@@ -11,7 +11,10 @@
 .ranking { height: 292px; margin: 0; padding: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; list-style: none; }
 .ranking::-webkit-scrollbar { display: none; }
 .ranking:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
-.row { display: flex; align-items: flex-start; gap: 12px; padding: 16px 0; border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 45%, var(--bg-app)); }
+.row { display: flex; align-items: flex-start; gap: 12px; padding: 16px 6px; border-radius: 10px; border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 45%, var(--bg-app)); transition: background-color 140ms ease; }
+.rowInteractive { cursor: pointer; }
+.rowInteractive:hover { background: #F8FAFC; }
+.row[data-focused='true'] { background: #F3F6FB; }
 .row:last-child { border-bottom: 0; }
 .ordinal { display: grid; place-items: center; flex: 0 0 26px; height: 26px; margin-top: 1px; border-radius: 8px; color: var(--text-muted); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .ordinal[data-leading='true'] { background: #eff5ff; color: #4778be; font-weight: 600; }
