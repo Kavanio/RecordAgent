@@ -24,7 +24,7 @@ import {
   setDailyTodoCompleted,
   updateDailyJournal,
 } from '../../services/dailyEvents';
-import type { CreateFinanceTransactionInput, FinanceAccount, FinanceCategoryOptions, FinanceCashflowSummary } from '../../types/finance';
+import type { CreateFinanceTransactionInput, FinanceAccount, FinanceCategoryOptions, FinanceCashflowSummary, FinanceTransaction } from '../../types/finance';
 import { Button } from '../common/Button';
 import { useMessage } from '../common/Message';
 import { Modal } from '../common/Modal';
@@ -47,7 +47,7 @@ import { DailyCashflowList } from './DailyCashflowList';
 import { DailyRecordDeleteButton } from './DailyRecordDeleteButton';
 import { DailyTodoList } from './DailyTodoList';
 import { JournalEditorPage } from './JournalEditorPage';
-import { TransactionModal } from '../finance/TransactionModal';
+import { TransactionModal, type TransactionSubmitOptions } from '../finance/TransactionModal';
 import { toCalendarDayEntry } from './dailyEventViewModel';
 import styles from './CalendarView.module.css';
 
@@ -127,6 +127,7 @@ export const CalendarView: React.FC = () => {
   const [isFinanceTransactionModalOpen, setIsFinanceTransactionModalOpen] = useState(false);
   const [financeAccounts, setFinanceAccounts] = useState<FinanceAccount[]>([]);
   const [financeCategories, setFinanceCategories] = useState<FinanceCategoryOptions>({ expense: [], income: [] });
+  const [financeRecentTransactions, setFinanceRecentTransactions] = useState<FinanceTransaction[]>([]);
 
   const days = useMemo(() => {
     const firstOfMonth = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
@@ -260,6 +261,7 @@ export const CalendarView: React.FC = () => {
       }
       setFinanceAccounts(overview.accounts);
       setFinanceCategories(categories);
+      setFinanceRecentTransactions(overview.transactions);
       setIsFinanceTransactionModalOpen(true);
     } catch (error: unknown) {
       showMessage('error', error instanceof Error ? error.message : '读取财务账户失败，请稍后重试');
@@ -269,11 +271,17 @@ export const CalendarView: React.FC = () => {
     }
   };
 
-  const saveFinanceTransaction = async (input: CreateFinanceTransactionInput) => {
+  const saveFinanceTransaction = async (input: CreateFinanceTransactionInput, options?: TransactionSubmitOptions) => {
     await createFinanceTransaction(input);
-    setIsFinanceTransactionModalOpen(false);
+    if (!options?.keepOpen) setIsFinanceTransactionModalOpen(false);
     try {
       await refreshSelectedAndMonth();
+      if (options?.keepOpen) {
+        const [overview, categories] = await Promise.all([fetchFinanceOverview(), fetchFinanceCategories()]);
+        setFinanceAccounts(overview.accounts);
+        setFinanceCategories(categories);
+        setFinanceRecentTransactions(overview.transactions);
+      }
     } catch (error: unknown) {
       showMessage('error', error instanceof Error ? `流水已保存，但日历刷新失败：${error.message}` : '流水已保存，但日历刷新失败');
     }
@@ -545,6 +553,7 @@ export const CalendarView: React.FC = () => {
         open={isFinanceTransactionModalOpen}
         accounts={financeAccounts}
         categories={financeCategories}
+        recentTransactions={financeRecentTransactions}
         defaultDate={selectedKey}
         onClose={() => setIsFinanceTransactionModalOpen(false)}
         onSubmit={saveFinanceTransaction}

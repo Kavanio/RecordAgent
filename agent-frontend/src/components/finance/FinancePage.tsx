@@ -1,5 +1,5 @@
 import { TopBarAction } from '../common/TopBarAction';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowClockwiseIcon, ArrowsLeftRightIcon, CaretRightIcon, PencilSimpleIcon, PlusIcon, SparkleIcon, WalletIcon } from '@phosphor-icons/react';
 import { createFinanceAccount, createFinanceBalanceAdjustment, createFinanceTransaction, createFinanceTransfer, deleteFinanceAccount, deleteFinanceTransaction, updateFinanceTransaction } from '../../services/financeApi';
 import type { CreateFinanceAccountInput, CreateFinanceBalanceAdjustmentInput, CreateFinanceTransactionInput, CreateFinanceTransferInput, FinanceAccount, FinanceTransaction } from '../../types/finance';
@@ -18,7 +18,7 @@ import { SpendingHeatmapStrip } from './SpendingHeatmapStrip';
 import { SpendingTrendChart } from './SpendingTrendChart';
 import { TransactionTypeIcon } from './TransactionTypeIcon';
 import { TransactionDrawer, type TransactionDrawerFilter } from './TransactionDrawer';
-import { TransactionModal } from './TransactionModal';
+import { TransactionModal, type TransactionSubmitOptions } from './TransactionModal';
 import { TransferModal } from './TransferModal';
 import { AssetDetailModal } from './AssetDetailModal';
 import { FinanceSummary } from './FinanceSummary';
@@ -141,7 +141,22 @@ export const FinancePage: React.FC<FinancePageProps> = ({ onAnalyzeWithAgent }) 
     showMessage('success', '资产账户已添加');
   };
 
-  const submitTransaction = async (input: CreateFinanceTransactionInput) => {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.key.toLowerCase() !== 'n') return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
+      if (isTransactionModalOpen || isAccountModalOpen || isTransferModalOpen || isAssetDetailModalOpen || Boolean(adjustmentAccount)) return;
+      if (!overview?.accounts.length) return;
+      event.preventDefault();
+      setEditingTransaction(null);
+      setIsTransactionModalOpen(true);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [overview?.accounts.length, isTransactionModalOpen, isAccountModalOpen, isTransferModalOpen, isAssetDetailModalOpen, adjustmentAccount]);
+
+  const submitTransaction = async (input: CreateFinanceTransactionInput, options?: TransactionSubmitOptions) => {
     if (editingTransaction) {
       await updateFinanceTransaction(editingTransaction.id, input);
     } else {
@@ -150,7 +165,7 @@ export const FinancePage: React.FC<FinancePageProps> = ({ onAnalyzeWithAgent }) 
     void loadCategories();
     await Promise.all([load(), loadChart(chartRange, chartOffset), loadInsights(insightsRange, insightsOffset), ...(isTransactionDrawerOpen ? [loadAllTransactions()] : [])]);
     showMessage('success', editingTransaction ? '流水已更新，账户余额已同步调整' : '流水已保存');
-    closeTransactionModal();
+    if (!options?.keepOpen) closeTransactionModal();
   };
 
   const submitTransfer = async (input: CreateFinanceTransferInput) => {
@@ -190,7 +205,7 @@ export const FinancePage: React.FC<FinancePageProps> = ({ onAnalyzeWithAgent }) 
       >
         划账
       </TopBarAction>
-      <TopBarAction type="button" variant="primary" onClick={openTransactionModal} disabled={!overview?.accounts.length}>记一笔</TopBarAction>
+      <TopBarAction type="button" variant="primary" onClick={openTransactionModal} disabled={!overview?.accounts.length} title="记一笔（快捷键 N）">记一笔</TopBarAction>
     </>} />
 
     <div className={styles.page}><div className={styles.content}>
@@ -278,6 +293,7 @@ export const FinancePage: React.FC<FinancePageProps> = ({ onAnalyzeWithAgent }) 
       open={isTransactionModalOpen}
       accounts={overview?.accounts ?? []}
       categories={categoryOptions}
+      recentTransactions={overview?.transactions}
       categoriesError={categoriesError}
       categoriesLoading={isCategoriesLoading}
       onRetryCategories={() => void loadCategories()}
