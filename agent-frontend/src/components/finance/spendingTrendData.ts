@@ -1,15 +1,28 @@
 import type { FinanceExpenseChartDay, FinanceChartRange } from '../../types/finance';
 
-/** 年视图按月汇总，金额与分类均累加；周、月视图保留逐日明细。 */
+/** 年视图按月汇总，金额与分类均累加；若有逐笔资产 OHLC 则按月首尾与极值合并。 */
 export function trendBuckets(days: FinanceExpenseChartDay[], range: FinanceChartRange): FinanceExpenseChartDay[] {
   if (range !== 'year') return days;
   const months = new Map<string, FinanceExpenseChartDay>();
-  for (const day of days) {
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
+  for (const day of sorted) {
     const date = `${day.date.slice(0, 7)}-01`;
+    const hasOhlc = typeof day.openAsset === 'number' && typeof day.highAsset === 'number'
+      && typeof day.lowAsset === 'number' && typeof day.closeAsset === 'number';
     let month = months.get(date);
     if (!month) {
-      month = { date, total: 0, income: 0, categories: [] };
+      month = hasOhlc
+        ? {
+          date, total: 0, income: 0, categories: [],
+          openAsset: day.openAsset, highAsset: day.highAsset, lowAsset: day.lowAsset, closeAsset: day.closeAsset,
+        }
+        : { date, total: 0, income: 0, categories: [] };
       months.set(date, month);
+    } else if (hasOhlc) {
+      if (typeof month.openAsset !== 'number') month.openAsset = day.openAsset;
+      month.highAsset = typeof month.highAsset === 'number' ? Math.max(month.highAsset, day.highAsset!) : day.highAsset;
+      month.lowAsset = typeof month.lowAsset === 'number' ? Math.min(month.lowAsset, day.lowAsset!) : day.lowAsset;
+      month.closeAsset = day.closeAsset;
     }
     month.total += day.total;
     month.income += day.income;

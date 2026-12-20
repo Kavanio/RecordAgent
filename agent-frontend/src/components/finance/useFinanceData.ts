@@ -15,14 +15,18 @@ import type {
   FinanceTransaction,
 } from '../../types/finance';
 
-/** 统一管理财务工作台概览、分类、趋势、分析与全量流水的异步读取与过期响应丢弃。 */
+/** 统一管理财务工作台概览、分类、趋势、分析与全量流水的异步读取、周期翻页与过期响应丢弃。 */
 export function useFinanceData() {
   const [overview, setOverview] = useState<FinanceOverview | null>(null);
   const [categoryOptions, setCategoryOptions] = useState<FinanceCategoryOptions>({ expense: [], income: [] });
   const [chart, setChart] = useState<FinanceExpenseChart | null>(null);
-  const [chartRange, setChartRange] = useState<FinanceChartRange>('month');
+  const [chartLoadedKey, setChartLoadedKey] = useState<string | null>(null);
+  const [chartRange, setChartRangeState] = useState<FinanceChartRange>('month');
+  const [chartOffset, setChartOffset] = useState(0);
   const [insights, setInsights] = useState<FinanceExpenseInsights | null>(null);
-  const [insightsRange, setInsightsRange] = useState<FinanceChartRange>('month');
+  const [insightsLoadedKey, setInsightsLoadedKey] = useState<string | null>(null);
+  const [insightsRange, setInsightsRangeState] = useState<FinanceChartRange>('month');
+  const [insightsOffset, setInsightsOffset] = useState(0);
   const [isInsightsLoading, setIsInsightsLoading] = useState(true);
   const [insightsError, setInsightsError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -40,6 +44,16 @@ export function useFinanceData() {
   const overviewRequestId = useRef(0);
   const categoriesRequestId = useRef(0);
 
+  const setChartRange = useCallback((nextRange: FinanceChartRange) => {
+    setChartRangeState(nextRange);
+    setChartOffset(0);
+  }, []);
+
+  const setInsightsRange = useCallback((nextRange: FinanceChartRange) => {
+    setInsightsRangeState(nextRange);
+    setInsightsOffset(0);
+  }, []);
+
   const load = useCallback(async () => {
     const requestId = ++overviewRequestId.current;
     setIsLoading(true);
@@ -56,7 +70,6 @@ export function useFinanceData() {
     }
   }, []);
 
-  // 分类失败只影响表单中的历史分类，不阻塞资产、流水和图表。
   const loadCategories = useCallback(async () => {
     const requestId = ++categoriesRequestId.current;
     setIsCategoriesLoading(true);
@@ -73,13 +86,17 @@ export function useFinanceData() {
     }
   }, []);
 
-  const loadChart = useCallback(async (range: FinanceChartRange) => {
+  const loadChart = useCallback(async (range: FinanceChartRange, offset = 0) => {
     const requestId = ++chartRequestId.current;
+    const key = `${range}:${offset}`;
     setIsChartLoading(true);
     setChartError(null);
     try {
-      const nextChart = await fetchFinanceExpenseChart(range);
-      if (requestId === chartRequestId.current) setChart(nextChart);
+      const nextChart = await fetchFinanceExpenseChart(range, offset);
+      if (requestId === chartRequestId.current) {
+        setChart(nextChart);
+        setChartLoadedKey(key);
+      }
     } catch (cause) {
       if (requestId === chartRequestId.current) {
         setChartError(cause instanceof Error ? cause.message : '支出趋势加载失败，请稍后重试。');
@@ -89,13 +106,17 @@ export function useFinanceData() {
     }
   }, []);
 
-  const loadInsights = useCallback(async (range: FinanceChartRange) => {
+  const loadInsights = useCallback(async (range: FinanceChartRange, offset = 0) => {
     const requestId = ++insightsRequestId.current;
+    const key = `${range}:${offset}`;
     setIsInsightsLoading(true);
     setInsightsError(null);
     try {
-      const nextInsights = await fetchFinanceExpenseInsights(range);
-      if (requestId === insightsRequestId.current) setInsights(nextInsights);
+      const nextInsights = await fetchFinanceExpenseInsights(range, offset);
+      if (requestId === insightsRequestId.current) {
+        setInsights(nextInsights);
+        setInsightsLoadedKey(key);
+      }
     } catch (cause) {
       if (requestId === insightsRequestId.current) {
         setInsightsError(cause instanceof Error ? cause.message : '支出分析加载失败，请稍后重试。');
@@ -119,8 +140,8 @@ export function useFinanceData() {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { void loadCategories(); }, [loadCategories]);
-  useEffect(() => { void loadChart(chartRange); }, [chartRange, loadChart]);
-  useEffect(() => { void loadInsights(insightsRange); }, [insightsRange, loadInsights]);
+  useEffect(() => { void loadChart(chartRange, chartOffset); }, [chartRange, chartOffset, loadChart]);
+  useEffect(() => { void loadInsights(insightsRange, insightsOffset); }, [insightsRange, insightsOffset, loadInsights]);
   useEffect(() => () => {
     overviewRequestId.current += 1;
     categoriesRequestId.current += 1;
@@ -128,15 +149,22 @@ export function useFinanceData() {
     insightsRequestId.current += 1;
   }, []);
 
+  const chartCurrentKey = `${chartRange}:${chartOffset}`;
+  const insightsCurrentKey = `${insightsRange}:${insightsOffset}`;
+
   return {
     overview,
     categoryOptions,
-    chart,
+    chart: chartLoadedKey === chartCurrentKey ? chart : null,
     chartRange,
     setChartRange,
-    insights,
+    chartOffset,
+    setChartOffset,
+    insights: insightsLoadedKey === insightsCurrentKey ? insights : null,
     insightsRange,
     setInsightsRange,
+    insightsOffset,
+    setInsightsOffset,
     isInsightsLoading,
     insightsError,
     isLoading,

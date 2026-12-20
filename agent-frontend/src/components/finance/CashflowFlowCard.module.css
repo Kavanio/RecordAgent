@@ -1,0 +1,26 @@
+.card {
+  padding: 20px 24px;
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 65%, var(--bg-app));
+  border-radius: 20px;
+  background: var(--bg-app);
+}
+.header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 10px; }
+.header h3 { margin: 0; color: var(--text-primary); font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
+.header p { margin: 4px 0 0; color: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.totalPill {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px;
+  background: #F4F6F8; color: var(--text-primary); font: 600 10.5px var(--font-mono); font-variant-numeric: tabular-nums;
+}
+
+.canvasWrap { width: 100%; overflow: hidden; }
+.svg { display: block; width: 100%; height: auto; max-height: 248px; }
+.ribbon { transition: stroke-opacity 180ms ease; cursor: pointer; }
+.nodeGroup { transition: opacity 180ms ease; }
+.interactiveNode { transition: opacity 180ms ease; cursor: pointer; }
+.interactiveNode:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+
+.nodeLabel { fill: var(--text-primary); font: 500 10.5px var(--font-sans); }
+.nodeAmount { fill: var(--text-muted); font: 400 9.5px var(--font-mono); font-variant-numeric: tabular-nums; }
+.hubLabel { fill: var(--text-secondary); font: 600 10px var(--font-sans); }
+
+@media (prefers-reduced-motion: reduce) { .ribbon, .nodeGroup, .interactiveNode { transition: none; } }
