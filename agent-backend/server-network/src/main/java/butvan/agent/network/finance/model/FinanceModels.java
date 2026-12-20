@@ -40,9 +40,14 @@ public final class FinanceModels {
     public record ExpenseCategoryAmount(String category, BigDecimal amount) {
     }
 
-    /** 图表中某日的支出总额、收入总额与支出堆叠分类。 */
+    /** 图表中某日的支出总额、收入总额、支出堆叠分类及按逐笔流水演进的当日资产 OHLC。 */
     public record ExpenseChartDay(
-            LocalDate date, BigDecimal total, BigDecimal income, List<ExpenseCategoryAmount> categories) {
+            LocalDate date, BigDecimal total, BigDecimal income, List<ExpenseCategoryAmount> categories,
+            BigDecimal openAsset, BigDecimal highAsset, BigDecimal lowAsset, BigDecimal closeAsset) {
+        public ExpenseChartDay(
+                LocalDate date, BigDecimal total, BigDecimal income, List<ExpenseCategoryAmount> categories) {
+            this(date, total, income, categories, null, null, null, null);
+        }
     }
 
     /** 财务收支图表所需的连续日期序列与同次读取的支出分类配色。 */

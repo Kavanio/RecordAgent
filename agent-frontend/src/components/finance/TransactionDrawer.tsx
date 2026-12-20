@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarDotsIcon, MagnifyingGlassIcon, PencilSimpleIcon, TrashIcon, WalletIcon } from '@phosphor-icons/react';
 import type { FinanceAccount, FinanceTransaction } from '../../types/finance';
 import { Drawer } from '../common/Drawer';
@@ -8,10 +8,17 @@ import { Skeleton } from '../common/Skeleton';
 import { TransactionTypeIcon } from './TransactionTypeIcon';
 import styles from './TransactionDrawer.module.css';
 
+export interface TransactionDrawerFilter {
+  date?: string;
+  category?: string;
+  accountId?: string;
+}
+
 interface TransactionDrawerProps {
   open: boolean;
   transactions: FinanceTransaction[];
   accounts?: FinanceAccount[];
+  initialFilter?: TransactionDrawerFilter | null;
   loading: boolean;
   error: string | null;
   onClose: () => void;
@@ -29,13 +36,22 @@ const money = (value: number) => new Intl.NumberFormat('zh-CN', { style: 'curren
 
 /** 全部流水抽屉：支持按支付分类、不同资产支付、交易类型、日期和关键词多维筛选。 */
 export const TransactionDrawer: React.FC<TransactionDrawerProps> = ({
-  open, transactions, accounts, loading, error, onClose, onRetry, onEdit, onDelete,
+  open, transactions, accounts, initialFilter = null, loading, error, onClose, onRetry, onEdit, onDelete,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [date, setDate] = useState('');
   const [keyword, setKeyword] = useState('');
+
+  useEffect(() => {
+    if (!open || !initialFilter) return;
+    setDate(initialFilter.date ?? '');
+    setSelectedCategory(initialFilter.category ?? '');
+    setSelectedAccountId(initialFilter.accountId ?? '');
+    setSelectedType('all');
+    setKeyword('');
+  }, [open, initialFilter]);
 
   // 提取所有可用分类选项
   const availableCategories = useMemo(() => {

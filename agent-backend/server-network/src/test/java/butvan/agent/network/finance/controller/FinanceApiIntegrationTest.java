@@ -233,6 +233,90 @@ class FinanceApiIntegrationTest {
                 .andExpect(jsonPath("$.data.monthExpense").value(0));
     }
 
+    @Test
+    void shouldReturnIntradayOhlcAndSupportHistoricalPeriodOffset() throws Exception {
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        String accountBody = mockMvc.perform(post("/agent/finance/accounts")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "name": "主用银行卡",
+                                  "accountType": "bank",
+                                  "currency": "CNY",
+                                  "initialBalance": 1000.00,
+                                  "interestEnabled": false,
+                                  "annualRatePercent": 0
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String accountId = mapper.readTree(accountBody).path("data").path("id").asText();
+
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.LocalDate prevMonthStart = today.withDayOfMonth(1).minusMonths(1);
+        java.time.LocalDate prevMonthEnd = today.withDayOfMonth(1).minusDays(1);
+        java.time.LocalDate prevMonthDay = prevMonthStart.plusDays(4);
+
+        // 上月同一天 09:00 先支出 100，再于 18:00 收入 500：
+        // 真实盘中最低 = open - 100，最高与收盘均为 open + 400（而非 open + 500）。
+        mockMvc.perform(post("/agent/finance/transactions")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "accountId": "%s",
+                                  "transactionType": "expense",
+                                  "category": "餐饮",
+                                  "note": "上月早餐与通勤",
+                                  "amount": 100.00,
+                                  "date": "%s",
+                                  "time": "09:00:00"
+                                }
+                                """.formatted(accountId, prevMonthDay)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/agent/finance/transactions")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "accountId": "%s",
+                                  "transactionType": "income",
+                                  "category": "兼职",
+                                  "note": "上月稿费入账",
+                                  "amount": 500.00,
+                                  "date": "%s",
+                                  "time": "18:00:00"
+                                }
+                                """.formatted(accountId, prevMonthDay)))
+                .andExpect(status().isOk());
+
+        String prevChartJson = mockMvc.perform(get("/agent/finance/expense-chart")
+                        .param("range", "month").param("offset", "-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.from").value(prevMonthStart.toString()))
+                .andExpect(jsonPath("$.data.to").value(prevMonthEnd.toString()))
+                .andExpect(jsonPath("$.data.totalExpense").value(100.0))
+                .andExpect(jsonPath("$.data.totalIncome").value(500.0))
+                .andReturn().getResponse().getContentAsString();
+
+        var dayNode = mapper.readTree(prevChartJson).path("data").path("days").get(4);
+        double open = dayNode.path("openAsset").asDouble();
+        double low = dayNode.path("lowAsset").asDouble();
+        double high = dayNode.path("highAsset").asDouble();
+        double close = dayNode.path("closeAsset").asDouble();
+        org.junit.jupiter.api.Assertions.assertEquals(open - 100.0, low, 0.001);
+        org.junit.jupiter.api.Assertions.assertEquals(open + 400.0, high, 0.001);
+        org.junit.jupiter.api.Assertions.assertEquals(open + 400.0, close, 0.001);
+
+        mockMvc.perform(get("/agent/finance/expense-insights").param("range", "month").param("offset", "-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.from").value(prevMonthStart.toString()))
+                .andExpect(jsonPath("$.data.to").value(prevMonthEnd.toString()))
+                .andExpect(jsonPath("$.data.totalExpense").value(100.0));
+
+        mockMvc.perform(get("/agent/finance/expense-chart").param("range", "month").param("offset", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(400));
+    }
+
     private static Path createDatabasePath() {
         try {
             return Files.createTempDirectory("butvan-finance-api-test-").resolve("butvan.db");

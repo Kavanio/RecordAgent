@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createDailyRecord, formatLocalDate } from '../../../services/dailyEvents';
 import { createFinanceTransaction, fetchFinanceCategories, fetchFinanceOverview } from '../../../services/financeApi';
 import type { CalendarRecordDraft } from '../../../types/calendar';
-import type { FinanceAccount, FinanceCategoryOptions } from '../../../types/finance';
+import type { FinanceAccount, FinanceCategoryOptions, FinanceTransaction } from '../../../types/finance';
 import type { RecordEntry, RecordType } from '../../../types/record';
 import { CalendarQuickCreate } from '../../calendar/CalendarQuickCreate';
 import { TransactionModal } from '../../finance/TransactionModal';
@@ -25,7 +25,7 @@ export function SessionOverview({ onOpenFeature, onOpenRecords, onCompose }: Ses
   const { showMessage } = useMessage();
   const [date, setDate] = useState(() => formatLocalDate(new Date()));
   const [refreshKey, setRefreshKey] = useState(0);
-  const [financeForm, setFinanceForm] = useState<{ date: string; accounts: FinanceAccount[]; categories: FinanceCategoryOptions } | null>(null);
+  const [financeForm, setFinanceForm] = useState<{ date: string; accounts: FinanceAccount[]; categories: FinanceCategoryOptions; transactions: FinanceTransaction[] } | null>(null);
   const [openingFinance, setOpeningFinance] = useState(false);
   const lifecycle = useRef({ active: false, openingFinance: false }).current;
   useEffect(() => {
@@ -53,7 +53,7 @@ export function SessionOverview({ onOpenFeature, onOpenRecords, onCompose }: Ses
       if (!overview.accounts.length) {
         showMessage('info', '请先添加一个资产账户，再记录收支。');
         onOpenFeature('finance');
-      } else setFinanceForm({ date, accounts: overview.accounts, categories });
+      } else setFinanceForm({ date, accounts: overview.accounts, categories, transactions: overview.transactions });
     } catch (cause) {
       if (lifecycle.active) showMessage('error', cause instanceof Error ? cause.message : '记账表单加载失败，请重试。');
     } finally {
@@ -111,12 +111,17 @@ export function SessionOverview({ onOpenFeature, onOpenRecords, onCompose }: Ses
           open
           accounts={financeForm.accounts}
           categories={financeForm.categories}
+          recentTransactions={financeForm.transactions}
           defaultDate={financeForm.date}
           onClose={() => setFinanceForm(null)}
-          onSubmit={async (input) => {
+          onSubmit={async (input, options) => {
             await createFinanceTransaction(input);
             setRefreshKey((value) => value + 1);
             showMessage('success', '流水已保存');
+            if (options?.keepOpen) {
+              const [overview, categories] = await Promise.all([fetchFinanceOverview(), fetchFinanceCategories()]);
+              if (lifecycle.active) setFinanceForm({ date: financeForm.date, accounts: overview.accounts, categories, transactions: overview.transactions });
+            }
           }}
         />
       )}

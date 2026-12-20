@@ -74,39 +74,78 @@ public class FinanceService {
                 accounts, findRecentTransactions(ownerId));
     }
 
-    /** 按本周、本月或今年返回连续日期的收支趋势和支出分类堆叠数据。 */
+    /** 按本周、本月或今年返回当前周期的收支趋势和支出分类堆叠数据。 */
     @Transactional
     public ExpenseChart getExpenseChart(String ownerId, String range) {
+        return getExpenseChart(ownerId, range, 0);
+    }
+
+    /**
+     * 按周、月或年及周期偏移（0=当前，-1=上一周期）返回连续日期的收支趋势、分类构成及逐笔真实资产 OHLC。
+     */
+    @Transactional
+    public ExpenseChart getExpenseChart(String ownerId, String range, int offset) {
         requireOwner(ownerId);
         String normalizedRange = range == null || range.isBlank() ? "month" : range.trim().toLowerCase();
         LocalDate today = LocalDate.now();
-        LocalDate from = chartStart(normalizedRange, today);
+        ChartWindow window = chartWindow(normalizedRange, today, offset);
         settleYieldThrough(ownerId, today);
-        var analysis = expenseAnalyticsService.analyze(ownerId, from, today);
+        var analysis = expenseAnalyticsService.analyze(ownerId, window.from(), window.to());
         Map<LocalDate, BigDecimal> incomeByDate = repository
-                .findDailyIncomeTotals(ownerId, from, today.plusDays(1)).stream()
+                .findDailyIncomeTotals(ownerId, window.from(), window.to().plusDays(1)).stream()
                 .collect(Collectors.toMap(DailyIncomeTotal::date, DailyIncomeTotal::amount));
-        List<ExpenseChartDay> days = analysis.days().stream().map(day -> new ExpenseChartDay(
-                day.date(), day.total(), incomeByDate.getOrDefault(day.date(), BigDecimal.ZERO),
-                day.categories().entrySet().stream()
-                .map(item -> new ExpenseCategoryAmount(item.getKey(), item.getValue())).toList())).toList();
+
+        // 从区间前一天的真实账户余额出发，按流水时间先后逐笔演进当日资产开/高/低/收。
+        BigDecimal runningAsset = repository.findBalancesAt(ownerId, window.from().minusDays(1)).values().stream()
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Map<LocalDate, List<FinanceTransaction>> txByDate = repository
+                .findRangeTransactions(ownerId, window.from(), window.to()).stream()
+                .collect(Collectors.groupingBy(FinanceTransaction::date));
+
+        List<ExpenseChartDay> days = new ArrayList<>(analysis.days().size());
+        for (var day : analysis.days()) {
+            BigDecimal open = runningAsset;
+            BigDecimal high = open;
+            BigDecimal low = open;
+            List<FinanceTransaction> dayTxs = txByDate.getOrDefault(day.date(), List.of());
+            for (FinanceTransaction tx : dayTxs) {
+                BigDecimal delta = assetDelta(tx);
+                if (delta.signum() == 0) continue;
+                runningAsset = runningAsset.add(delta);
+                if (runningAsset.compareTo(high) > 0) high = runningAsset;
+                if (runningAsset.compareTo(low) < 0) low = runningAsset;
+            }
+            BigDecimal close = runningAsset;
+            days.add(new ExpenseChartDay(
+                    day.date(), day.total(), incomeByDate.getOrDefault(day.date(), BigDecimal.ZERO),
+                    day.categories().entrySet().stream()
+                            .map(item -> new ExpenseCategoryAmount(item.getKey(), item.getValue())).toList(),
+                    open, high, low, close));
+        }
+
         BigDecimal totalIncome = incomeByDate.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new ExpenseChart(normalizedRange, from, today, analysis.totalExpense(), totalIncome, days,
+        return new ExpenseChart(normalizedRange, window.from(), window.to(), analysis.totalExpense(), totalIncome, days,
                 repository.findTransactionCategoryColors(ownerId, "expense"));
     }
 
-    /** 补齐收益后查询期间内各账户收支，以及全口径支出排行。 */
+    /** 补齐收益后查询当前周期内各账户收支及全口径支出排行。 */
     @Transactional
     public ExpenseInsights getExpenseInsights(String ownerId, String range) {
+        return getExpenseInsights(ownerId, range, 0);
+    }
+
+    /** 补齐收益后查询指定周期偏移内各账户收支，以及全口径支出排行。 */
+    @Transactional
+    public ExpenseInsights getExpenseInsights(String ownerId, String range, int offset) {
         requireOwner(ownerId);
         String normalizedRange = range == null || range.isBlank() ? "month" : range.trim().toLowerCase();
         if (!Set.of("week", "month", "year").contains(normalizedRange)) {
             throw new IllegalArgumentException("支出分析时间范围仅支持 week、month 或 year");
         }
         LocalDate today = LocalDate.now();
-        LocalDate from = chartStart(normalizedRange, today);
+        ChartWindow window = chartWindow(normalizedRange, today, offset);
         settleYieldThrough(ownerId, today);
-        var expenses = expenseAnalyticsService.reportExpenses(ownerId, from, today);
+        var expenses = expenseAnalyticsService.reportExpenses(ownerId, window.from(), window.to());
         List<RankedExpense> transactions = expenses.stream()
                 .sorted(Comparator.comparing(ExpenseAnalyticsService.ExpenseEntry::amount).reversed()
                         .thenComparing(ExpenseAnalyticsService.ExpenseEntry::date, Comparator.reverseOrder())
@@ -122,17 +161,46 @@ public class FinanceService {
                 .map(entry -> new ExpenseCategoryAmount(entry.getKey(), entry.getValue())).toList();
         BigDecimal total = expenses.stream().map(ExpenseAnalyticsService.ExpenseEntry::amount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new ExpenseInsights(normalizedRange, from, today,
-                repository.findAccountExpenses(ownerId, from, today), transactions, categories, total);
+        return new ExpenseInsights(normalizedRange, window.from(), window.to(),
+                repository.findAccountExpenses(ownerId, window.from(), window.to()), transactions, categories, total);
     }
 
-    private LocalDate chartStart(String range, LocalDate today) {
+    private record ChartWindow(LocalDate from, LocalDate to) {}
+
+    private ChartWindow chartWindow(String range, LocalDate today, int offset) {
+        if (offset > 0 || offset < -120) {
+            throw new IllegalArgumentException("周期偏移不合法，仅支持查看当前或历史周期");
+        }
         return switch (range) {
-            case "today" -> today;
-            case "week" -> today.minusDays(today.getDayOfWeek().getValue() - 1L);
-            case "month" -> today.withDayOfMonth(1);
-            case "year" -> today.withDayOfYear(1);
+            case "today" -> {
+                LocalDate target = today.plusDays(offset);
+                yield new ChartWindow(target, target);
+            }
+            case "week" -> {
+                LocalDate from = today.minusDays(today.getDayOfWeek().getValue() - 1L).plusWeeks(offset);
+                LocalDate to = offset == 0 ? today : from.plusDays(6);
+                yield new ChartWindow(from, to);
+            }
+            case "month" -> {
+                LocalDate from = today.withDayOfMonth(1).plusMonths(offset);
+                LocalDate to = offset == 0 ? today : from.plusMonths(1).minusDays(1);
+                yield new ChartWindow(from, to);
+            }
+            case "year" -> {
+                LocalDate from = today.withDayOfYear(1).plusYears(offset);
+                LocalDate to = offset == 0 ? today : from.plusYears(1).minusDays(1);
+                yield new ChartWindow(from, to);
+            }
             default -> throw new IllegalArgumentException("图表时间范围仅支持 today、week、month 或 year");
+        };
+    }
+
+    /** 计算单笔资产流水对总资产净值的影响；成对账户划账总和为零，不计入总资产盘中波动。 */
+    private BigDecimal assetDelta(FinanceTransaction tx) {
+        return switch (tx.transactionType()) {
+            case "income", "yield", "adjustment_increase" -> tx.amount();
+            case "expense", "adjustment_decrease" -> tx.amount().negate();
+            default -> BigDecimal.ZERO;
         };
     }
 

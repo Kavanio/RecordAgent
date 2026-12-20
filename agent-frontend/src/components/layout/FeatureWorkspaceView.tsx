@@ -43,9 +43,9 @@ export function FeatureWorkspaceView({
     case 'calendar':
       return <CalendarView />;
     case 'finance':
-      return <FinancePage />;
+      return <FinancePage onAnalyzeWithAgent={onAnalyzeWithAgent} />;
     case 'record':
-      return <RecordPage initialEntry={recordTarget} initialType={recordInitialType} />;
+      return <RecordPage initialEntry={recordTarget} initialType={recordInitialType} onAnalyzeWithAgent={onAnalyzeWithAgent} />;
     case 'materials':
       return <MaterialsPage existingSessionIds={existingSessionIds} onOpenSession={onOpenSession} />;
     case 'study':
