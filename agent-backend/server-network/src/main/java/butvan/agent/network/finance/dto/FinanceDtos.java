@@ -71,7 +71,8 @@ public final class FinanceDtos {
     }
 
     public record ExpenseChartDayResponse(
-            LocalDate date, BigDecimal total, BigDecimal income, List<ExpenseCategoryResponse> categories) {
+            LocalDate date, BigDecimal total, BigDecimal income, List<ExpenseCategoryResponse> categories,
+            BigDecimal openAsset, BigDecimal highAsset, BigDecimal lowAsset, BigDecimal closeAsset) {
     }
 
     public record ExpenseChartResponse(
@@ -126,7 +127,8 @@ public final class FinanceDtos {
         return new ExpenseChartResponse(chart.range(), chart.from(), chart.to(), chart.totalExpense(), chart.totalIncome(),
                 chart.days().stream().map(day -> new ExpenseChartDayResponse(
                         day.date(), day.total(), day.income(), day.categories().stream()
-                        .map(item -> new ExpenseCategoryResponse(item.category(), item.amount())).toList())).toList(), chart.categoryColors());
+                        .map(item -> new ExpenseCategoryResponse(item.category(), item.amount())).toList(),
+                        day.openAsset(), day.highAsset(), day.lowAsset(), day.closeAsset())).toList(), chart.categoryColors());
     }
 
     public static ExpenseInsightsResponse from(ExpenseInsights insights) {

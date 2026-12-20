@@ -80,18 +80,20 @@ public class FinanceController {
     @ApiLog("查询收支趋势与支出分类构成")
     @GetMapping("/expense-chart")
     public Result<FinanceDtos.ExpenseChartResponse> expenseChart(
-            @RequestParam(defaultValue = "month") String range) {
+            @RequestParam(defaultValue = "month") String range,
+            @RequestParam(defaultValue = "0") int offset) {
         return Result.success(FinanceDtos.from(
-                financeService.getExpenseChart(currentUserProvider.currentUserId(), range)));
+                financeService.getExpenseChart(currentUserProvider.currentUserId(), range, offset)));
     }
 
-    /** 当前用户的周、月、年支出分析，仅返回支出排行所需的字段。 */
+    /** 当前用户的周、月、年支出分析，支持按自然周期偏移查看历史区间。 */
     @ApiLog("查询账户支出与支出排行")
     @GetMapping("/expense-insights")
     public Result<FinanceDtos.ExpenseInsightsResponse> expenseInsights(
-            @RequestParam(defaultValue = "month") String range) {
+            @RequestParam(defaultValue = "month") String range,
+            @RequestParam(defaultValue = "0") int offset) {
         return Result.success(FinanceDtos.from(
-                financeService.getExpenseInsights(currentUserProvider.currentUserId(), range)));
+                financeService.getExpenseInsights(currentUserProvider.currentUserId(), range, offset)));
     }
 
     @ApiLog("创建资产账户")
