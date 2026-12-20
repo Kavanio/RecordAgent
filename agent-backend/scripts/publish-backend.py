@@ -12,8 +12,8 @@ import time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-MULTIPART_CHUNK_BYTES = 8 * 1024 * 1024
-UPLOAD_CONCURRENCY = 6
+MULTIPART_CHUNK_BYTES = 5 * 1024 * 1024
+UPLOAD_CONCURRENCY = 12
 
 
 class UploadProgress:
@@ -173,9 +173,9 @@ def main():
                           region_name="us-east-1", config=Config(
                               signature_version="s3v4", s3={"addressing_style": "path"},
                               request_checksum_calculation="when_required",
-                              retries={"max_attempts": 5, "mode": "standard"},
-                              max_pool_connections=max(16, UPLOAD_CONCURRENCY * 2),
-                              connect_timeout=15, read_timeout=180))
+                              retries={"max_attempts": 8, "mode": "adaptive"},
+                              max_pool_connections=max(24, UPLOAD_CONCURRENCY * 2),
+                              connect_timeout=15, read_timeout=120))
     transfer_config = TransferConfig(
         multipart_threshold=MULTIPART_CHUNK_BYTES,
         multipart_chunksize=MULTIPART_CHUNK_BYTES,
